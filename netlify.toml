@@ -1,0 +1,34 @@
+# ============================================================================
+# netlify.toml — Capital & murs
+# Build Vite + prerender SSG, fonctions serverless, redirections, sécurité.
+# ============================================================================
+
+[build]
+  command = "npm run build && node prerender.js"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# --- Redirection www → non-www (301) ---
+[[redirects]]
+  from = "https://www.capitaletmurs.fr/*"
+  to = "https://capitaletmurs.fr/:splat"
+  status = 301
+  force = true
+
+# --- Fallback SPA : toute route inconnue sert l'app (après prerender) ---
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# --- En-têtes de sécurité ---
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(), microphone=(), camera=()"

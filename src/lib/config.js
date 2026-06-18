@@ -1,0 +1,46 @@
+/* ============================================================================
+   src/lib/config.js — Paramètres calibrables (source unique)
+   Tout ce qui se règle sans toucher à la logique vit ici.
+   ARBITRAGE_CONFIG = sortie de la console de calibration (profil RDE).
+   ========================================================================== */
+
+/* Arbitrage — profil RDE recommandé (issu de l'audit + console de calibration) */
+export const ARBITRAGE_CONFIG = {
+  weights: { pv: 0.18, fisc: 0.20, obso: 0.20, fin: 0.24, bail: 0.12, mkt: 0.06 },
+  thresholds: { conserver: 40, arbitrer: 64 },
+  params: { coutDette: 0.05, vacanceAbattementRoe: 0.50, gainCap: 80 },
+};
+
+/* Valorisation — bornes et pondérations du moteur d'estimation */
+export const VALUATION = {
+  vacancePrimeTaux: 0.0075,   // prime de risque ajoutée au taux si vacant
+  abattVacant: 0.96,          // abattement commercialisation si vacant
+  wRevLoue: 0.70,             // pondération revenu/comparaison si loué
+  wRevVacant: 0.45,           // pondération revenu/comparaison si vacant
+  tauxFloorRatio: 0.62,       // taux ajusté ≥ taux base × 0.62
+  tauxCeilRatio: 1.70,        // taux ajusté ≤ taux base × 1.70
+  tauxAbsMin: 0.035,
+  tauxAbsMax: 0.12,
+  fourchette: 0.08,           // ±8 % autour de la valeur centrale
+  dureeFermeLongueBps: -0.0025, // bail ferme ≥ 6 ans
+  dureeFermeCourteBps: 0.005,   // bail ferme < 3 ans
+};
+
+/* DVF — poids de la médiane DVF dans la comparaison, selon la confiance */
+export const DVF_W_CONF = { elevee: 0.80, moyenne: 0.50, faible: 0.20, nulle: 0 };
+
+/* Part des charges supportée par le bailleur, déduite de la répartition Pinel
+   (sert au revenu net pour le rendement sur fonds propres à l'arbitrage) */
+export const CHARGES_RATIO = { net: 0.04, standard: 0.09, bailleur: 0.18 };
+
+/* Fiscalité — barèmes 2025/26 (psRate basculable 18,6 % PLF 2026) */
+export const FISCAL = {
+  irRate: 0.19,
+  psRate: 0.172,
+  isReduit: 0.15,
+  isReduitPlafond: 42500,
+  isNormal: 0.25,
+  pfu: 0.30,
+  ltRate: 0.128,             // taux PV long terme (151 septies B) + psRate
+  mainleveeForfait: 800,
+};
