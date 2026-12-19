@@ -34,10 +34,8 @@ export const ARBITRAGE_CONFIG = {
 
 /* Valorisation — bornes et pondérations du moteur d'estimation */
 export const VALUATION = {
-  vacancePrimeTaux: 0.0075,   // prime de risque ajoutée au taux si vacant
-  abattVacant: 0.96,          // abattement commercialisation si vacant
+  relocation: 1,              // local vide : années de loyer déduites (délai, charges, honoraires de location)
   wRevLoue: 0.90,             // pondération revenu/comparaison si loué
-  wRevVacant: 0.45,           // pondération revenu/comparaison si vacant
   tauxFloorRatio: 0.62,       // taux ajusté ≥ taux base × 0.62
   tauxCeilRatio: 1.70,        // taux ajusté ≤ taux base × 1.70
   tauxAbsMin: 0.035,
@@ -48,13 +46,16 @@ export const VALUATION = {
 };
 
 /* Effet de la surface sur le loyer et le prix au m² : (surface / ref) ^ exposant.
-   Murs : calé sur 36 loyers affichés à Rennes (LoopNet, 19/12/2026), de 24 à
-   2 055 m². Pente observée entre -0,29 et -0,58 ; -0,35 retenu par prudence, car
-   les petites boutiques sont aussi les mieux placées. Autres classes d'actif :
-   hypothèses à vérifier. Loyers affichés, non signés. 0 = aucun effet. */
+   Murs : deux pentes, la plus prudente de chaque côté.
+   - sous 100 m², -0,20 : les ventes réelles (DVF 2024-2025) donnent -0,12 au centre de
+     Rennes (± 0,19) et -0,23 autour (± 0,17). Avec -0,35, tiré des loyers affichés, les
+     petites boutiques du centre sortaient 30 % au-dessus des prix signés.
+   - au-delà, -0,35 : pente des loyers affichés (-0,29 à -0,58, LoopNet, 19/12/2026).
+   Autres classes d'actif : hypothèses à vérifier. 0 = aucun effet. */
 export const SURFACE = {
   ref: 100, min: 20, max: 1500,
-  exposant: { murs: -0.35, immeuble: 0, bureaux: -0.05, activite: -0.08, entrepot: -0.08, foncier: 0 },
+  exposant: { murs: -0.20, immeuble: 0, bureaux: -0.05, activite: -0.08, entrepot: -0.08, foncier: 0 },
+  grandes: { murs: -0.35 }, // au-delà de ref
 };
 
 /* Cohérence DVF : la catégorie publique mélange boutiques, bureaux et ateliers.

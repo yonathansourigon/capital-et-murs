@@ -8,6 +8,7 @@ import { ASSETS, BAIL, CESSION, COVENANT, DEFAULT_BIEN, DEFAULT_SITUATION, EMPLA
 import { acteEnMains, honorairesTTC, prixPourBudget } from "../src/lib/acquisition";
 import { PRIME_FINANCEMENT } from "../src/lib/config";
 import { estimerImmeuble, prioritesImmeuble } from "../src/lib/immeuble";
+import { VENTES_LOCAUX, ventesComparables } from "../src/data/locaux";
 import { handler as lead, telE164 } from "../netlify/functions/lead";
 import { handler as assistant, nettoyer } from "../netlify/functions/assistant";
 
@@ -15,11 +16,10 @@ const bien = (p) => ({ ...DEFAULT_BIEN, surface: 95, loyerHTHC: 24000, ...p });
 const proche = (a, b, t = 1) => assert.ok(Math.abs(a - b) <= t, `${a} ≠ ${b}`);
 
 test("estimation : 90 % rendement, 10 % comparaison, sans DVF", () => {
-  const formule = (l) => (l / 0.0725) * 0.9 + 95 * 4200 * effetSurface("murs", 95) * 0.1;
+  const formule = (l) => (l / 0.075) * 0.9 + 95 * 3300 * effetSurface("murs", 95) * 0.1;
   proche(estimate(bien({ loyerHTHC: 36000 }), null).central, formule(36000));
-  const r = estimate(bien(), null); // ici la comparaison tire le prix au-dessus du plafond : il s'applique
-  proche(r.central, 24000 / (PRIME_FINANCEMENT.credit + 0.025) / (1 + 0.075 + 0.055 * 1.2));
-  assert.ok(r.central < formule(24000));
+  const r = estimate(bien(), null);
+  proche(r.central, formule(24000));
   assert.equal(r.wDvf, 0);
 });
 test("DVF indisponible : null, jamais de données inventées", async () => assert.equal(await fetchDvf("35238"), null));
@@ -223,4 +223,27 @@ test("immeuble entier : annonce rennaise retrouvée, marge de 2 à 2,5 points, t
 test("immeuble entier : priorités des locataires", () => {
   const s = (nbLogements, nbLocaux) => prioritesImmeuble({ nbLogements, nbLocaux }).map((x) => x.statut).join();
   assert.equal(s(6, 1), "non,oui,verifier"); assert.equal(s(5, 0), "non,verifier"); assert.equal(s("", ""), "verifier");
+});
+
+test("prix réels : les valeurs au centre de Rennes tombent dans les ventes DGFiP", () => {
+  // médianes des ventes de 2024-2025 à moins de 900 m de République, par surface
+  for (const [surface, med] of [[40, 3630], [65, 3430], [95, 3330]]) {
+    const v = estimate(bien({ surface, occupe: false, emplacement: "n2" })), m2 = v.valeurLouee / surface;
+    assert.ok(Math.abs(m2 / med - 1) < 0.12, `${surface} m² : ${Math.round(m2)} pour ${med}`);
+    assert.ok(v.central / surface > VENTES_LOCAUX.centre.q1 && m2 < VENTES_LOCAUX.centre.q3);
+  }
+});
+test("local vide : jamais plus cher que le même loué au prix du marché", () => {
+  for (const asset of Object.keys(ASSETS).filter((k) => ASSETS[k].income)) for (const secteur of Object.keys(SECTEURS)) for (const emplacement of Object.keys(EMPLACEMENT)) for (const surface of [20, 60, 150, 800]) for (const dvf of [null, { confiance: "elevee", prixM2: { median: 4000 } }]) {
+    const b = bien({ asset, secteur, emplacement, surface }), v = estimate({ ...b, occupe: false }, dvf), l = estimate({ ...b, loyerHTHC: v.loyerMarche }, dvf);
+    assert.ok(v.central < l.central && v.central > l.central * 0.8 && v.low < v.central && v.central <= v.high && v.high <= l.high + 1e-6);
+    proche(v.valeurLouee, l.central, 0.01); proche(l.central - v.central, v.loyerMarche, 0.01);
+  }
+  const bas = estimate(bien({ loyerHTHC: 12000 })); // loyer deux fois sous le marché : le vide vaut davantage
+  assert.ok(estimate(bien({ occupe: false })).central > bas.central);
+});
+test("ventes comparables : seulement là où l'échantillon est pertinent", () => {
+  assert.equal(ventesComparables({ asset: "murs", commune: "35238", secteur: "centre", surface: 100 }).high, 408000);
+  assert.equal(ventesComparables({ asset: "murs", commune: "35238", secteur: "centre", surface: 600 }), null);
+  assert.equal(ventesComparables({ asset: "entrepot", commune: "35238", secteur: "centre", surface: 100 }), null);
 });

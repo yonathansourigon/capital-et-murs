@@ -7,13 +7,14 @@ import { useNavigate } from "react-router-dom";
 import { useDossier } from "../store/dossier";
 import { estimate } from "../lib/estimation";
 import { COMMUNES, DEFAULT_BIEN, EMPLACEMENT, SECTEURS } from "../lib/referentiel";
-import { arrondi, fmtE } from "../lib/format";
+import { arrondi, arrondiBas, fmtE } from "../lib/format";
 import { usePageMeta } from "../lib/seo";
 import { Bouton, Choix, Field, Hero, Lignes, Nombre } from "../components/ui";
+import VentesReelles from "../components/VentesReelles";
 import LeadForm from "../components/LeadForm";
 
 const PROJET = { indecis: "Je ne sais pas encore", vendre: "Vendre le local vide", louer: "Trouver un locataire, puis vendre" };
-const mille = (n) => fmtE(arrondi(n, 1000));
+const mille = (n) => fmtE(arrondiBas(n));
 
 export default function LocalVide() {
   usePageMeta("Local commercial vide à Rennes : vendre ou louer ?", "Votre local commercial est vide à Rennes ? Comparez la vente libre et la vente après relocation : valeur, loyer possible et manque à gagner.", { path: "/local-vide" });
@@ -26,7 +27,6 @@ export default function LocalVide() {
   const ok = +f.surface > 0;
   const base = { ...DEFAULT_BIEN, ...f, asset: "murs" };
   const libre = ok && estimate({ ...base, occupe: false });
-  const loue = ok && estimate({ ...base, occupe: true, loyerHTHC: libre.loyerMarche });
   const bilan = () => { setBien({ ...f, asset: "murs", occupe: false }); naviguer("/estimer"); };
 
   return (
@@ -46,12 +46,13 @@ export default function LocalVide() {
           {!ok ? <div className="card"><h3>Indiquez la surface</h3><p className="soft">Elle est nécessaire au calcul.</p></div> : (
             <div className="card" aria-live="polite">
               <h3>Ce que donne chaque solution</h3>
-              <Lignes rows={[["Vendu vide", mille(libre.central), "total"], ["Vendu loué au prix du marché", mille(loue.central), "total"], ["Loyer possible par an, hors taxes", fmtE(arrondi(libre.loyerMarche, 100))], ["Manque à gagner par mois de vacance", fmtE(arrondi(libre.loyerMarche / 12, 50))]]} />
-              <p className="small soft" style={{ margin: "10px 0 16px" }}>Ordres de grandeur, prix net vendeur, pour un local commercial en bon état d'usage. Un écart de 10 à 15 % reste possible dans les deux cas : la visite du local départage.</p>
+              <Lignes rows={[["Vendu loué au prix du marché", mille(libre.valeurLouee), "total"], ["Vendu vide", mille(libre.central), "total"], ["Loyer possible par an, hors taxes", fmtE(arrondi(libre.loyerMarche, 100))], ["Manque à gagner par mois de vacance", fmtE(arrondi(libre.loyerMarche / 12, 50))]]} />
+              <p className="small soft" style={{ margin: "10px 0 16px" }}>Ordres de grandeur, prix net vendeur, pour un local commercial en bon état d'usage. L'écart correspond à un an de loyer : le temps et les frais pour trouver un locataire. Un acheteur qui veut s'installer lui-même peut payer davantage.</p>
               <Bouton kind="navy" full onClick={bilan}>Affiner avec le bilan complet</Bouton>
             </div>
           )}
         </section>
+        <VentesReelles bien={base} />
 
         <section>
           <h2>Comment choisir</h2>

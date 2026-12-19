@@ -15,6 +15,7 @@ import { ASSETS, COMMUNES, BAIL, COVENANT } from "../lib/referentiel";
 import { arrondi, arrondiBas, fmtBps, fmtE, fmtNum, fmtPct } from "../lib/format";
 import { usePageMeta } from "../lib/seo";
 import { Bouton, Field, Hero, Lignes } from "../components/ui";
+import VentesReelles from "../components/VentesReelles";
 import Notes from "../components/Notes";
 import { noterBien } from "../lib/notation";
 import LeadForm from "../components/LeadForm";
@@ -51,15 +52,17 @@ export default function Bilan() {
           <section className="value">
             <div className="sub">Valeur estimée</div>
             <div className="big num"><span className="nw">{fmtE(arrondi(r.low, 1000))}</span> à <span className="nw">{fmtE(arrondiBas(r.high))}</span></div>
-            <div className="sub">Prix net vendeur · valeur retenue {fmtE(arrondiBas(r.central))}{revenu && <> · rendement {fmtPct(r.rendementImplicite, 1)} hors frais</>}</div>
+            <div className="sub">Prix net vendeur · valeur retenue {fmtE(arrondiBas(r.central))}{revenu && <> · {fmtNum(r.central / b.surface)} €/m² · rendement {fmtPct(r.rendementImplicite, 1)} hors frais{!b.occupe && ", une fois loué"}</>}</div>
             <a className="btn gold noprint mobile" style={{ marginTop: 16 }} href="#avis" onClick={(e) => { e.preventDefault(); document.getElementById("avis").scrollIntoView({ behavior: "smooth" }); }}>Faire confirmer ce prix</a>
           </section>
 
           {revenu && <section className="card">
             <h3>Comment cette valeur est construite</h3>
-            <Lignes rows={[["Taux de référence du secteur", fmtPct(r.tauxBase)], ...r.adj.map((x) => [x.label.charAt(0).toUpperCase() + x.label.slice(1), fmtBps(x.bps)]), ["Taux retenu", fmtPct(r.tauxAjuste), "total"], b.occupe && ["Rendement acte en mains", fmtPct(r.rendementActe)], b.occupe && ["Écart avec le crédit (" + fmtPct(PRIME_FINANCEMENT.credit, 1) + ")", "+" + pts(r.prime)]]} />
-            <p className="small soft" style={{ marginTop: 10 }}>100 pb = 1 point de taux. Un taux plus bas augmente la valeur. {b.occupe && `Le rendement acte en mains ajoute au prix les frais d'acte et les honoraires. Un investisseur l'attend au-dessus du taux de son crédit, d'au moins 2 points pour les meilleurs biens et 2,5 points pour les autres. Écart minimal retenu pour le vôtre : ${(r.primeExigee * 100).toFixed(2).replace(/0$/, "").replace(/\.0?$/, "").replace(".", ",")} points.`} {r.wDvf > 0 ? `Corroboré par ${r.dvf.echantillon.retenu} ventes réelles de locaux professionnels${r.dvf.bande ? " de surface comparable" : ""} dans la commune (source DGFiP, ${r.dvf.periode}).` : r.dvfEcartee ? "Les ventes publiques de la commune mélangent des locaux trop différents du vôtre : elles n'ont pas été retenues." : "Les ventes réelles de la commune n'ont pas pu être consultées : l'estimation repose sur le rendement et nos références de marché."}</p>
+            <Lignes rows={[["Taux de référence du secteur", fmtPct(r.tauxBase)], ...r.adj.map((x) => [x.label.charAt(0).toUpperCase() + x.label.slice(1), fmtBps(x.bps)]), ["Taux retenu", fmtPct(r.tauxAjuste), "total"], !b.occupe && ["Valeur une fois loué au prix du marché", fmtE(arrondiBas(r.valeurLouee))], !b.occupe && ["Relocation : un an de loyer", "− " + fmtE(arrondi(r.relocation, 100))], b.occupe && ["Rendement acte en mains", fmtPct(r.rendementActe)], b.occupe && ["Écart avec le crédit (" + fmtPct(PRIME_FINANCEMENT.credit, 1) + ")", "+" + pts(r.prime)]]} />
+            <p className="small soft" style={{ marginTop: 10 }}>100 pb = 1 point de taux. Un taux plus bas augmente la valeur. {b.occupe && `Le rendement acte en mains ajoute au prix les frais d'acte et les honoraires. Un investisseur l'attend au-dessus du taux de son crédit, d'au moins 2 points pour les meilleurs biens et 2,5 points pour les autres. Écart minimal retenu pour le vôtre : ${(r.primeExigee * 100).toFixed(2).replace(/0$/, "").replace(/\.0?$/, "").replace(".", ",")} points.`} {r.wDvf > 0 ? `Corroboré par ${r.dvf.echantillon.retenu} ventes réelles de locaux professionnels${r.dvf.bande ? " de surface comparable" : ""} dans la commune (source DGFiP, ${r.dvf.periode}).` : r.dvfEcartee ? "Les ventes publiques de la commune mélangent des locaux trop différents du vôtre : elles n'ont pas été retenues." : "L'estimation repose sur le rendement et sur nos prix de référence."}</p>
           </section>}
+
+          <VentesReelles bien={b} />
 
           {revenu && <section className="card">
             <h3>Si les taux de crédit évoluent</h3>

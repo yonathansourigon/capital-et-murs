@@ -11,8 +11,13 @@ import { VALUATION, DVF_W_CONF, DVF_COHERENCE, INCERTITUDE, PRIME_FINANCEMENT, S
 import { acteEnMains, prixPourBudget } from "./acquisition";
 import { clamp } from "./format";
 
-export const effetSurface = (asset, surface) =>
-  Math.pow(clamp(+surface || SURFACE.ref, SURFACE.min, SURFACE.max) / SURFACE.ref, SURFACE.exposant[asset] ?? 0);
+export function effetSurface(asset, surface) {
+  const x = clamp(+surface || SURFACE.ref, SURFACE.min, SURFACE.max) / SURFACE.ref, e = SURFACE.exposant[asset] ?? 0;
+  return Math.pow(x, x > 1 ? SURFACE.grandes[asset] ?? e : e);
+}
+
+/* Locataire et bail supposés pour un local vide : un indépendant établi, en 3/6/9 */
+const VACANT = { covenant: "bon_indep", bail: "classique", bailFerme: 3, charges: "standard" };
 
 /**
  * @param {object} bien  - voir DEFAULT_BIEN
@@ -30,6 +35,17 @@ export function estimate(bien, dvf = null, credit = PRIME_FINANCEMENT.credit) {
     return { mode: "foncier", central, low: central * 0.9, high: central * 1.1, chargeFonciere: cf, adj: [], dvf };
   }
 
+  /* ---- Local vide : sa valeur une fois loué au prix du marché, moins le coût de la relocation ----
+     Un local libre ne vaut donc jamais plus que le même, loué au prix du marché. Il peut en
+     revanche dépasser un local loué bien en dessous du marché. */
+  if (!bien.occupe) {
+    const loue = estimate({ ...bien, occupe: true, loyerHTHC: "", ...VACANT }, dvf, credit);
+    const relocation = loue.loyerMarche * VALUATION.relocation;
+    const central = Math.max(0, loue.central - relocation), f = Math.min(INCERTITUDE.max, loue.marge + INCERTITUDE.vacant);
+    return { ...loue, central, low: central * (1 - f), high: Math.min(central * (1 + f), loue.high), marge: f, relocation, valeurLouee: loue.central,
+      rendementActe: loue.loyerMarche / acteEnMains(central), prime: loue.loyerMarche / acteEnMains(central) - credit, rendementImplicite: loue.loyerMarche / central };
+  }
+
   /* ---- Construction du taux de capitalisation ---- */
   const sens = EMPL_SENS[bien.asset] ?? 0.5;
   const empl = EMPLACEMENT[bien.emplacement];
@@ -43,7 +59,7 @@ export function estimate(bien, dvf = null, credit = PRIME_FINANCEMENT.credit) {
   if (Math.abs(derive) >= 0.00005) adj.push({ label: "évolution du taux de crédit", bps: derive });
   if (Math.abs(emplCapBps) >= 0.00005) adj.push({ label: empl.short + (sens < 1 ? " (effet amorti)" : ""), bps: emplCapBps });
 
-  if (bien.occupe) {
+  {
     const cov = COVENANT[bien.covenant], bail = BAIL[bien.bail];
     if (cov.capBps) adj.push({ label: cov.short, bps: cov.capBps });
     if (bail.capBps) adj.push({ label: bail.short, bps: bail.capBps });
@@ -57,7 +73,6 @@ export function estimate(bien, dvf = null, credit = PRIME_FINANCEMENT.credit) {
   if (vet.capBps) adj.push({ label: vet.short, bps: vet.capBps });
   const ris = RISQUES[bien.risques];
   if (ris.capBps) adj.push({ label: ris.short, bps: ris.capBps });
-  if (!bien.occupe) adj.push({ label: "vacance locative — prime de risque", bps: VALUATION.vacancePrimeTaux });
 
   let tauxAjuste = tauxBase + adj.reduce((s, x) => s + x.bps, 0);
   tauxAjuste = clamp(tauxAjuste, tauxBase * VALUATION.tauxFloorRatio, tauxBase * VALUATION.tauxCeilRatio);
@@ -68,8 +83,7 @@ export function estimate(bien, dvf = null, credit = PRIME_FINANCEMENT.credit) {
   const loyerM2 = a.loyer[bien.secteur] * loyerMult * surf;
   const prixTheo = a.prix[bien.secteur] * prixMult * surf;
   const loyerMarche = (+bien.surface || 0) * loyerM2 * coef;
-  const loyerRetenu = bien.occupe && +bien.loyerHTHC > 0 ? +bien.loyerHTHC : loyerMarche;
-  const abatt = bien.occupe ? 1 : VALUATION.abattVacant;
+  const loyerRetenu = +bien.loyerHTHC > 0 ? +bien.loyerHTHC : loyerMarche;
 
   /* ---- Plancher : le rendement acte en mains couvre le crédit et la prime exigée ---- */
   // Plus la qualité abaisse le taux de référence, plus la marge exigée se rapproche du minimum
@@ -82,7 +96,7 @@ export function estimate(bien, dvf = null, credit = PRIME_FINANCEMENT.credit) {
     tauxAjuste = plancher;
   }
 
-  const valRevenu = (loyerRetenu / tauxAjuste) * abatt;
+  const valRevenu = loyerRetenu / tauxAjuste;
 
   // Comparaison : mélange référence théorique ↔ médiane DVF selon la confiance
   // La médiane porte sur un emplacement moyen : on lui applique les mêmes correctifs.
@@ -97,16 +111,16 @@ export function estimate(bien, dvf = null, credit = PRIME_FINANCEMENT.credit) {
   const compDvf = wDvf ? (+bien.surface || 0) * dvfM2 * coef : compTheo;
   const valComp = compTheo * (1 - wDvf) + compDvf * wDvf;
 
-  const wRev = bien.occupe ? VALUATION.wRevLoue : VALUATION.wRevVacant;
+  const wRev = VALUATION.wRevLoue;
   let central = valRevenu * wRev + valComp * (1 - wRev);
-  // Loué : la comparaison au m² ne peut pas faire passer le rendement sous le plancher
-  if (bien.occupe) central = Math.min(central, loyerRetenu / plancher);
-  const decale = bien.occupe && loyerMarche > 0 && Math.abs(loyerRetenu / loyerMarche - 1) > 0.15;
-  const f = Math.min(INCERTITUDE.max, VALUATION.fourchette + (wDvf < 0.2 ? INCERTITUDE.sansDvf : 0) + (decale ? INCERTITUDE.loyerDecale : 0) + (bien.occupe ? 0 : INCERTITUDE.vacant));
+  // La comparaison au m² ne peut pas faire passer le rendement sous le plancher
+  central = Math.min(central, loyerRetenu / plancher);
+  const decale = loyerMarche > 0 && Math.abs(loyerRetenu / loyerMarche - 1) > 0.15;
+  const f = Math.min(INCERTITUDE.max, VALUATION.fourchette + (wDvf < 0.2 ? INCERTITUDE.sansDvf : 0) + (decale ? INCERTITUDE.loyerDecale : 0));
 
   return {
     mode: "income",
-    central, low: central * (1 - f), high: bien.occupe ? Math.max(central, Math.min(central * (1 + f), prixPourBudget(loyerRetenu / (credit + PRIME_FINANCEMENT.minimum)))) : central * (1 + f),
+    central, low: central * (1 - f), high: Math.max(central, Math.min(central * (1 + f), prixPourBudget(loyerRetenu / (credit + PRIME_FINANCEMENT.minimum)))),
     plancher, primeExigee, rendementActe: central > 0 ? loyerRetenu / acteEnMains(central) : 0, prime: central > 0 ? loyerRetenu / acteEnMains(central) - credit : 0,
     valRevenu, valComp, compTheo, compDvf, wDvf, dvfEcartee: !!mediane && coherence === 0, marge: f,
     loyerRetenu, loyerMarche, loyerM2, prixTheo,
