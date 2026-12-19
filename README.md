@@ -1,8 +1,45 @@
 # Capital & murs
 
-Plateforme d'investissement en immobilier d'entreprise (Rennes Métropole) :
-estimation au rendement, arbitrage patrimonial, fiscalité de cession, dataroom,
-comparables DVF et assistant d'expertise.
+Bilan de cession et vente de murs commerciaux à Rennes Métropole : valeur au
+rendement, niveau du loyer, droit de préférence du locataire, produit net.
+
+## Avant la mise en ligne
+
+1. **`src/lib/identite.js`** : mentions complètes (directeur de la publication, barème
+   et médiateur confirmés le 19/12/2026). À mettre à jour si rivedroite.immo change.
+2. **Netlify → Environment variables** : `BREVO_API_KEY`, `BREVO_LIST_ENTREPRISE`,
+   `BREVO_LIST_RDV`, `NOTIFY_EMAIL`, `SENDER_EMAIL` (expéditeur validé dans Brevo),
+   `ANTHROPIC_API_KEY`, `VITE_DVF_WORKER_URL`. Facultatif : `VITE_GTM_ID`.
+3. **Brevo → attributs de contact** : créer `TYPE_LEAD`, `SOURCE`, `REF_COURRIER`,
+   `ADRESSE`, `ACTIF`, `COMMUNE`, `SURFACE`, `LOYER`, `VALEUR` pour les retrouver
+   dans la fiche. L'e-mail d'alerte contient tout, même sans ces attributs.
+4. **Domaine** : vérifier la configuration DNS de capitaletmurs.fr chez Gandi.
+5. Envoyer une demande réelle depuis chaque formulaire et vérifier la réception.
+
+## Liens à placer dans les courriers
+
+`https://capitaletmurs.fr/estimer?ref=A123&type=murs&commune=35238&secteur=centre&surface=95&loyer=24000`
+
+Le parcours est prérempli et la référence `A123` revient dans l'alerte. Tous les
+paramètres sont facultatifs. Ne jamais y mettre de nom ni d'adresse.
+
+## Caler l'estimation
+
+Copier `outils/references-modele.csv` en `prive/references.csv` (dossier jamais
+envoyé sur GitHub), y saisir vos ventes et loyers réels, puis `npm run calage`.
+L'outil affiche les écarts et suggère les taux et l'effet de surface à régler dans
+`src/lib/config.js` et `src/lib/referentiel.js`. L'effet de surface des murs
+est calé sur 36 loyers affichés à Rennes en décembre 2026. Actualiser aussi `src/data/marche.js` chaque trimestre : le taux
+de crédit y fixe le rendement plancher acte en mains (crédit + 2,5 points pour un actif ordinaire, jusqu'à + 2 points pour les meilleurs)
+et fait évoluer toutes les estimations (`SENSIBILITE_CREDIT` dans `src/lib/config.js`).
+
+Après modification de `worker/dvf-commercial-worker.js`, redéployer le Worker
+Cloudflare `capitaletmurs-dvf`.
+
+## Publier un actif
+
+Ajouter une fiche dans `src/data/actifs.js` (modèle en tête de fichier), uniquement
+pour un actif sous mandat écrit.
 
 ## Démarrage
 
@@ -20,17 +57,21 @@ npm run dev                 # http://localhost:5173
 | `npm run build` | build Vite → `dist/` |
 | `npm run build:ssg` | build + prerender SSG (Puppeteer) |
 | `npm run preview` | prévisualise le build |
+| `npm test` | vérifie calculs, diagnostic et formulaires |
 
 ## Structure
 
 ```
 src/
-├── theme.js              tokens de design
+├── theme.js, global.css  tokens et styles
+├── components/           mise en page, champs, formulaire de contact unique
+├── data/actifs.js        actifs publiés (sous mandat uniquement)
 ├── lib/                  SOURCE UNIQUE : referentiel, config, estimation,
-│                          arbitrage, fiscalite, dvf, format, seo, lead
+│                          cession, arbitrage, fiscalite, dvf, identite, format,
+│                          seo, lead, tracking
 ├── store/dossier.jsx     dossier partagé (la valeur circule sans ressaisie)
-├── pages/                Accueil, Estimer, Arbitrage, Fiscalite, Deposer,
-│                          Investisseurs, Assistant, RendezVous
+├── pages/                Accueil, Estimer, Bilan, Arbitrage, Fiscalite, Deposer,
+│                          Investisseurs, Assistant, RendezVous, Legal
 ├── App.jsx               routeur + DossierProvider
 └── main.jsx
 netlify/functions/        assistant (proxy API Claude), lead (Brevo)
@@ -50,8 +91,7 @@ s'y propage partout.
    `BREVO_LIST_ENTREPRISE`, `BREVO_LIST_RDV`, `VITE_DVF_WORKER_URL`.
 2. Build configuré dans `netlify.toml` (build + prerender, fonctions, redirections).
 3. Worker DVF : déployer `dvf-commercial-worker.js` sur la route `/commercial`.
-4. GTM : remplacer `GTM-XXXXXXX` dans `index.html`, marquer `lead_email_soumis`
-   et `rdv_pris` en conversions.
+4. GTM : renseigner `VITE_GTM_ID` ; chargé uniquement après consentement.
 
 ## Avertissement
 

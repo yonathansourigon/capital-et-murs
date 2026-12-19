@@ -32,7 +32,9 @@ export function computeArbitrage(bien, situation, estim, cfg = ARBITRAGE_CONFIG)
 
   // 1. Potentiel de valorisation atteint
   let s1 = clamp(gain * 100, 0, p.gainCap); s1 = clamp(s1 * 0.6 + a.pressure * 0.4, 0, 100);
-  const r1 = gain >= 0
+  const r1 = !prixAchat
+    ? `Prix d'acquisition non renseigné : ce signal repose sur le seul contexte de marché (${a.note}).`
+    : gain >= 0
     ? `Le moteur valorise l'actif ${fmtE(valeur)} : ${fmtPct(gain, 1)} de valorisation acquise. Le marché ${a.label.toLowerCase()} (${a.note}) offre un potentiel de hausse limité.`
     : `Actif valorisé en deçà de son prix d'acquisition (${fmtPct(gain, 1)}). Une cession matérialiserait une moins-value.`;
 

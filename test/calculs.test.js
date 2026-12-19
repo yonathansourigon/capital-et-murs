@@ -1,0 +1,205 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { estimate } from "../src/lib/estimation";
+import { calcIR, calcIS, produitNet, abattementsIR } from "../src/lib/fiscalite";
+import { analyseLoyer, droitPreference, pointsVigilance } from "../src/lib/cession";
+import { fetchDvf } from "../src/lib/dvf";
+import { ASSETS, BAIL, CESSION, COVENANT, DEFAULT_BIEN, DEFAULT_SITUATION, EMPLACEMENT, SECTEURS } from "../src/lib/referentiel";
+import { acteEnMains, honorairesTTC, prixPourBudget } from "../src/lib/acquisition";
+import { PRIME_FINANCEMENT } from "../src/lib/config";
+import { handler as lead, telE164 } from "../netlify/functions/lead";
+import { handler as assistant, nettoyer } from "../netlify/functions/assistant";
+
+const bien = (p) => ({ ...DEFAULT_BIEN, surface: 95, loyerHTHC: 24000, ...p });
+const proche = (a, b, t = 1) => assert.ok(Math.abs(a - b) <= t, `${a} ≠ ${b}`);
+
+test("estimation : 90 % rendement, 10 % comparaison, sans DVF", () => {
+  const formule = (l) => (l / 0.0725) * 0.9 + 95 * 4200 * effetSurface("murs", 95) * 0.1;
+  proche(estimate(bien({ loyerHTHC: 36000 }), null).central, formule(36000));
+  const r = estimate(bien(), null); // ici la comparaison tire le prix au-dessus du plafond : il s'applique
+  proche(r.central, 24000 / (PRIME_FINANCEMENT.credit + 0.025) / (1 + 0.075 + 0.055 * 1.2));
+  assert.ok(r.central < formule(24000));
+  assert.equal(r.wDvf, 0);
+});
+test("DVF indisponible : null, jamais de données inventées", async () => assert.equal(await fetchDvf("35238"), null));
+test("plus-value : calcul de contrôle posé à la main", () => {
+  const r = calcIR({ prixVente: 399700, prixAchat: 220000, annees: 12 });
+  proche(r.base, 399700 - 220000 - 16500 - 33000);
+  proche(r.impot, 130200 * 0.58 * 0.19 + 130200 * (1 - 7 * 0.0165) * 0.172 + 130200 * 0.58 * 0.02);
+});
+test("plus-value : exonérations à 22 et 30 ans", () => {
+  proche(abattementsIR(22).abIR, 1, 1e-9); proche(abattementsIR(30).abPS, 1, 1e-9); proche(abattementsIR(22).abPS, 0.28, 1e-9);
+  assert.equal(abattementsIR(5).abIR, 0);
+  proche(calcIR({ prixVente: 5e5, prixAchat: 1e5, annees: 30 }).impot, 0);
+});
+test("forfait travaux : seulement après 5 ans et pour du bâti", () => {
+  assert.equal(calcIR({ prixVente: 2e5, prixAchat: 1e5, annees: 5 }).travauxRetenus, 0);
+  assert.equal(calcIR({ prixVente: 2e5, prixAchat: 1e5, annees: 9, bati: false }).travauxRetenus, 0);
+  assert.equal(calcIR({ prixVente: 2e5, prixAchat: 1e5, annees: 9, travaux: 30000 }).travauxRetenus, 30000);
+});
+test("IS puis dividendes à 31,4 %", () => {
+  const r = calcIS({ prixVente: 300000, prixAchat: 200000, amort: 50000 });
+  const is = 42500 * 0.15 + (150000 - 42500) * 0.25;
+  proche(r.is, is); proche(r.pfu, (150000 - is) * 0.314);
+});
+test("produit net : rien sans prix d'acquisition", () => {
+  assert.equal(produitNet(DEFAULT_SITUATION, 400000), null);
+  const r = produitNet({ ...DEFAULT_SITUATION, prixAchat: 220000, crd: 40000 }, 399700);
+  proche(r.produit, r.net - 40800);
+});
+test("loyer : seuils de 15 %", () => {
+  const n = (l) => { const b = bien({ loyerHTHC: l }); return analyseLoyer(b, estimate(b)).niveau; };
+  assert.equal(n(23750), "marche"); assert.equal(n(30000), "haut"); assert.equal(n(18000), "bas");
+});
+test("droit de préférence : cas principaux", () => {
+  assert.equal(droitPreference(bien()).statut, "oui");
+  assert.equal(droitPreference(bien({ occupe: false })).statut, "non");
+  assert.equal(droitPreference(bien({ cession: "famille" })).statut, "non");
+  assert.equal(droitPreference(bien({ cession: "immeuble" })).statut, "verifier");
+  assert.equal(droitPreference(bien({ bail: "derogatoire" })).statut, "verifier");
+  assert.equal(droitPreference(bien({ asset: "bureaux" })).statut, "verifier");
+});
+test("toutes les combinaisons produisent un bilan valide", () => {
+  for (const asset of Object.keys(ASSETS)) for (const occupe of [true, false]) for (const bail of Object.keys(BAIL)) for (const cession of Object.keys(CESSION)) {
+    const b = bien({ asset, occupe, bail, cession }), r = estimate(b);
+    assert.ok(r.central > 0 && r.low < r.high); assert.ok(pointsVigilance(b, r, analyseLoyer(b, r)).length); assert.ok(droitPreference(b).titre);
+  }
+});
+test("téléphone : format international", () => {
+  assert.equal(telE164("06 12 34 56 78"), "+33612345678"); assert.equal(telE164("0033612345678"), "+33612345678"); assert.equal(telE164("12"), "");
+});
+
+const post = (o) => ({ httpMethod: "POST", body: JSON.stringify(o) });
+async function avec(fetchMock, f) { const o = globalThis.fetch, e = console.error; globalThis.fetch = fetchMock; console.error = () => {}; try { return await f(); } finally { globalThis.fetch = o; console.error = e; } }
+
+test("formulaire : succès, alerte complète et HTML neutralisé", async () => {
+  process.env.NOTIFY_EMAIL = "a@x.fr"; process.env.SENDER_EMAIL = "b@x.fr"; process.env.BREVO_LIST_ENTREPRISE = "12";
+  const appels = [];
+  const r = await avec(async (u, o) => { appels.push([u, JSON.parse(o.body)]); return new Response("{}", { status: 201 }); },
+    () => lead(post({ type: "bilan", email: "c@d.fr", nom: "<b>Z</b>", tel: "0612345678", ref: "A12", payload: { ADRESSE: "1 rue X" } })));
+  assert.equal(r.statusCode, 200); assert.equal(appels.length, 2);
+  const mail = appels.find(([u]) => u.includes("smtp"))[1], ct = appels.find(([u]) => u.includes("contacts"))[1];
+  assert.ok(mail.htmlContent.includes("&lt;b&gt;Z") && mail.htmlContent.includes("1 rue X") && mail.htmlContent.includes("A12"));
+  assert.equal(ct.attributes.SMS, "+33612345678"); assert.deepEqual(ct.listIds, [12]);
+});
+test("formulaire : panne signalée, jamais de faux succès", async () => {
+  const r = await avec(async () => new Response("{}", { status: 500 }), () => lead(post({ type: "rdv", email: "c@d.fr" })));
+  assert.equal(r.statusCode, 502);
+  assert.equal((await lead(post({ email: "nul" }))).statusCode, 400);
+});
+test("assistant : entrées bornées, commence par le visiteur", async () => {
+  const m = nettoyer([{ role: "assistant", content: "Bonjour" }, { role: "user", content: "x".repeat(9000) }, { role: "system", content: "non" }]);
+  assert.equal(m.length, 1); assert.equal(m[0].content.length, 2000);
+  assert.equal((await assistant(post({ messages: [] }))).statusCode, 400);
+});
+
+// ---- Surface, DVF, notation, investissement ----
+import { effetSurface } from "../src/lib/estimation";
+import { capitalRestant, mensualite, simuler, tri } from "../src/lib/investissement";
+import { noterActif } from "../src/lib/notation";
+import worker from "../worker/dvf-commercial-worker";
+
+test("surface : le loyer au m² décroît, et vaut 1 à 100 m²", () => {
+  assert.equal(effetSurface("murs", 100), 1);
+  assert.ok(effetSurface("murs", 30) > 1.15 && effetSurface("murs", 600) < 0.8);
+  assert.equal(effetSurface("immeuble", 600), 1);
+  // Médianes relevées à Rennes (déc. 2026) : 40-60 m² 351 €, 60-120 m² 267 €, 120-600 m² 150 €
+  for (const [s, m] of [[50, 351], [80, 267], [243, 150]]) { const l = 250 * effetSurface("murs", s); assert.ok(Math.abs(l / m - 1) < 0.25, `${s} m² : ${l}`); }
+});
+test("DVF : une médiane aberrante est écartée, une médiane proche compte", () => {
+  const d = (m) => ({ confiance: "elevee", prixM2: { median: m } });
+  const loin = estimate(bien({ surface: 100 }), d(1800)), pres = estimate(bien({ surface: 100 }), d(4000));
+  assert.equal(loin.wDvf, 0); assert.ok(loin.dvfEcartee); proche(loin.central, estimate(bien({ surface: 100 })).central);
+  proche(pres.wDvf, 0.8, 1e-9); assert.ok(pres.marge < loin.marge);
+});
+test("crédit : mensualité et capital restant connus", () => {
+  proche(mensualite(200000, 0.038, 15), 1459.4, 0.5); // 200 000 € à 3,8 % sur 15 ans
+  proche(capitalRestant(200000, 0.038, 15, 15), 0, 0.01); proche(capitalRestant(120000, 0, 10, 5), 60000, 0.01);
+  let c = 200000; const m = mensualite(200000, 0.038, 15); for (let i = 0; i < 60; i++) c = c * (1 + 0.038 / 12) - m;
+  proche(capitalRestant(200000, 0.038, 15, 5), c, 0.01);
+});
+test("TRI : cas exacts", () => {
+  proche(tri([-100, 10, 10, 110]), 0.1, 1e-9); proche(tri([-100, 0, 121]), 0.1, 1e-9); assert.equal(tri([-100, -5, -5]), null);
+});
+test("simulation : sans frais ni crédit ni indexation, le TRI égale le rendement net", () => {
+  const p = { prix: 100000, frais: 0, loyer: 7000, charges: 1000, vacance: 0, indexation: 0, apport: 100000, taux: 0.04, duree: 15 };
+  simuler(p).horizons.forEach((h) => { proche(h.triProjet, 0.06, 1e-6); proche(h.triPropres, 0.06, 1e-6); proche(h.revente, 100000, 0.01); });
+  const bon = simuler({ ...p, apport: 30000, taux: 0.03 }), mauvais = simuler({ ...p, apport: 30000, taux: 0.08 });
+  assert.ok(bon.horizons[1].triPropres > 0.06 && mauvais.horizons[1].triPropres < 0.06);
+});
+test("notation : bornée, et rendement non noté sans prix", () => {
+  const a = { type: "murs", emplacement: "n1", etat: "neuf", vetuste: "recent", risques: "pollution", covenant: "institutionnel", bail: "ferme_long", bailFerme: 9 };
+  assert.ok(!noterActif(a).notes.some((n) => n.cle === "rendement"));
+  noterActif({ ...a, prix: 100000, loyer: 20000 }).notes.forEach((n) => assert.ok(n.note >= 1 && n.note <= 5));
+  assert.ok(!noterActif({ type: "entrepot", emplacement: "n1" }).notes.some((n) => n.cle === "emplacement"));
+});
+test("Worker DVF : doublons, ventes mixtes et surfaces comparables", async () => {
+  const T = "Local industriel. commercial ou assimilé";
+  const tete = "id_mutation,date_mutation,numero_disposition,nature_mutation,valeur_fonciere,code_commune,id_parcelle,lot1_numero,type_local,surface_reelle_bati,longitude,latitude";
+  const l = (id, v, s, t = T, parc = "P1") => `${id},2024-05-02,000001,Vente,${v},35238,${parc},1,${t},${s},-1.67,48.11`;
+  const lignes = [l("A", 200000, 100), l("A", 200000, 100), l("B", 500000, 100), l("B", 500000, 70, "Appartement", "P2")];
+  for (let i = 0; i < 5; i++) lignes.push(l("C" + i, 300000, 100));
+  lignes.push(l("D", 900000, 900));
+  const csv = [tete, ...lignes].join("\n");
+  globalThis.caches = { default: { match: async () => null, put: async () => {} } };
+  const r = await avec(async (u) => String(u).includes("/2024/") ? new Response(csv) : new Response("", { status: 404 }),
+    async () => (await worker.fetch(new Request("https://x.dev/commercial?codes=35238&smin=50&smax=200"))).json());
+  assert.equal(r.bande, true); assert.equal(r.echantillon.brut, 6); // A + 5 C ; B mixte et D trop grand écartés
+  assert.ok(r.comparables.some((c) => c.prixM2 === 2000), "doublon de A compté une seule fois");
+  assert.ok(!r.comparables.some((c) => c.valeur === 500000));
+});
+
+test("calage : annonces et ventes rennaises, écart moyen sous 10 %", () => {
+  const refs = [
+    [{ surface: 20, loyerHTHC: 8914 }, 130000], [{ surface: 40, loyerHTHC: 15700 }, 210000], [{ surface: 34, loyerHTHC: 9500 }, 120000],
+    [{ surface: 220, loyerHTHC: 29000, covenant: "national" }, 390000],
+    [{ surface: 890, loyerHTHC: 99000, secteur: "secondaire", commune: "35051", cession: "plusieurs" }, 1325000 / 1.054],
+  ].map(([b, p]) => estimate(bien(b)).central / p - 1);
+  console.log("ecarts", refs.map((x) => Math.round(x * 100) + " %").join(" "));
+  assert.ok(Math.abs(refs.reduce((a, b) => a + b) / refs.length) < 0.10); refs.forEach((e) => assert.ok(Math.abs(e) < 0.25));
+});
+
+test("règle : rendement toujours supérieur au crédit de 2 à 2,5 points, acte en mains", () => {
+  const C = PRIME_FINANCEMENT.credit; let n = 0, plancher = 0;
+  for (const asset of Object.keys(ASSETS).filter((k) => ASSETS[k].income)) for (const secteur of Object.keys(SECTEURS)) for (const emplacement of Object.keys(EMPLACEMENT))
+    for (const covenant of Object.keys(COVENANT)) for (const bail of Object.keys(BAIL)) for (const bailFerme of [0, 4, 12]) for (const surface of [20, 100, 900]) for (const loyerHTHC of [4000, 30000, 200000])
+      for (const dvf of [null, { confiance: "elevee", prixM2: { median: 6000 } }]) {
+        const r = estimate(bien({ asset, secteur, emplacement, covenant, bail, bailFerme, surface, loyerHTHC, charges: "net", vetuste: "recent", etat: "neuf" }), dvf);
+        assert.ok(loyerHTHC / acteEnMains(r.central) >= C + r.primeExigee - 1e-9 && r.primeExigee >= 0.02 - 1e-9 && r.primeExigee <= 0.025 + 1e-9 && loyerHTHC / acteEnMains(r.high) >= C + 0.02 - 1e-9 && r.tauxAjuste >= C + r.primeExigee - 1e-9 && r.low < r.central && r.central <= r.high);
+        n++; if (r.adj.some((x) => x.label.startsWith("plancher"))) plancher++;
+      }
+  console.log("combinaisons", n, "plancher actif", plancher);
+});
+
+test("les estimations suivent le taux de crédit, sans jamais passer sous l'écart exigé", () => {
+  for (const occupe of [true, false]) for (const secteur of Object.keys(SECTEURS)) for (const emplacement of Object.keys(EMPLACEMENT)) {
+    const b = bien({ asset: "murs", occupe, secteur, emplacement, surface: 80, loyerHTHC: 20000 });
+    const v = [0.02, 0.028, 0.038, 0.048, 0.058].map((c) => {
+      const r = estimate(b, null, c);
+      assert.ok(r.tauxAjuste >= c + r.primeExigee - 1e-9);
+      if (occupe) assert.ok(20000 / acteEnMains(r.central) >= c + r.primeExigee - 1e-9);
+      return r.central;
+    });
+    for (let i = 1; i < v.length; i++) assert.ok(v[i] < v[i - 1]);
+    assert.equal(estimate(b).central, v[2]);
+  }
+});
+
+test("acte en mains : frais d'acte et honoraires du barème, réciproque exacte", () => {
+  assert.equal(Math.round(honorairesTTC(100000)), 10800);
+  assert.equal(Math.round(acteEnMains(400000)), 456400); // 7,5 % + 6,6 %
+  for (let t = 20000; t < 3e6; t += 3777) {
+    const p = prixPourBudget(t);
+    for (const k of [1, 0.999, 0.97, 0.8]) assert.ok(acteEnMains(p * k) <= t + 1e-6);
+    assert.ok(prixPourBudget(t + 1) > p);
+  }
+});
+
+test("marge exigée : 2,5 points pour un actif ordinaire, 2 pour les meilleurs, progressive entre les deux", () => {
+  const m = (x) => estimate(bien({ asset: "murs", secteur: "centre", surface: 80, loyerHTHC: 30000, emplacement: "n2", covenant: "bon_indep", bail: "classique", bailFerme: 3, charges: "standard", vetuste: "standard", risques: "aucun", ...x }));
+  const ordinaire = m({}), moyen = m({ emplacement: "n1bis", covenant: "national" }), n1 = m({ emplacement: "n1" }), meilleur = m({ emplacement: "n1", covenant: "national" });
+  proche(ordinaire.primeExigee, 0.025, 1e-9); proche(moyen.primeExigee, 0.0225, 1e-9); proche(meilleur.primeExigee, 0.02, 1e-9);
+  assert.ok(ordinaire.central < moyen.central && moyen.central < n1.central && n1.central < meilleur.central);
+  proche(m({ emplacement: "n1", covenant: "national", risques: "pollution" }).primeExigee, 0.0245, 1e-9); // un défaut annule l'avantage
+  proche(m({ covenant: "fragile" }).primeExigee, 0.025, 1e-9);
+});
