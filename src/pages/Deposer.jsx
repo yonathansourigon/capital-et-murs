@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useDossier } from "../store/dossier";
 import { ASSETS, COMMUNES } from "../lib/referentiel";
-import { fmtE } from "../lib/format";
+import { arrondiBas, fmtE } from "../lib/format";
 import { usePageMeta } from "../lib/seo";
 import { Choix, Field, Hero, Nombre } from "../components/ui";
 import LeadForm from "../components/LeadForm";
@@ -19,7 +19,7 @@ export default function Deposer() {
   const up = (k) => (v) => setF((s) => ({ ...s, [k]: v }));
   return (
     <>
-      <Hero titre="Confier un actif"><p>{e ? `Repris de votre bilan : valeur retenue ${fmtE(e.central)}.` : <>Vous ne connaissez pas la valeur ? <Link to="/estimer" style={{ color: "var(--gold)" }}>Établissez d'abord votre bilan.</Link></>}</p></Hero>
+      <Hero titre="Confier un actif"><p>{e ? `Repris de votre bilan : valeur retenue ${fmtE(arrondiBas(e.central))}.` : <>Vous ne connaissez pas la valeur ? <Link to="/estimer" style={{ color: "var(--gold)" }}>Établissez d'abord votre bilan.</Link></>}</p></Hero>
       <div className="wrap body cols even">
         <div className="card">
           <LeadForm type="cedant" bouton="Transmettre à un conseiller" succes="Un conseiller étudie votre dossier et vous rappelle."

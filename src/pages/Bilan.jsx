@@ -63,7 +63,7 @@ export default function Bilan() {
 
           {revenu && <section className="card">
             <h3>Si les taux de crédit évoluent</h3>
-            <Lignes rows={[[-0.01, "Crédit en baisse d'un point"], [0, "Crédit actuel"], [0.01, "Crédit en hausse d'un point"]].map(([d, l]) => [`${l} (${fmtPct(PRIME_FINANCEMENT.credit + d, 1)})`, fmtE(Math.round(estimate(b, r.dvf, PRIME_FINANCEMENT.credit + d).central / 1000) * 1000)])} />
+            <Lignes rows={[[-0.01, "Crédit en baisse d'un point"], [0, "Crédit actuel"], [0.01, "Crédit en hausse d'un point"]].map(([d, l]) => [`${l} (${fmtPct(PRIME_FINANCEMENT.credit + d, 1)})`, fmtE(arrondiBas(estimate(b, r.dvf, PRIME_FINANCEMENT.credit + d).central))])} />
             <p className="small soft" style={{ marginTop: 10 }}>Valeur retenue, toutes choses égales par ailleurs. Cette estimation vaut pour les taux de crédit actuels ({MARCHE.credit.source}) : elle est à refaire s'ils bougent. Simulation fondée sur une répercussion partielle du crédit sur les prix, sans descendre sous l'écart exigé par les investisseurs.</p>
           </section>}
 
