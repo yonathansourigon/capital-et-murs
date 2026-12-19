@@ -7,6 +7,7 @@ import { fetchDvf } from "../src/lib/dvf";
 import { ASSETS, BAIL, CESSION, COVENANT, DEFAULT_BIEN, DEFAULT_SITUATION, EMPLACEMENT, SECTEURS } from "../src/lib/referentiel";
 import { acteEnMains, honorairesTTC, prixPourBudget } from "../src/lib/acquisition";
 import { PRIME_FINANCEMENT } from "../src/lib/config";
+import { estimerImmeuble, prioritesImmeuble } from "../src/lib/immeuble";
 import { handler as lead, telE164 } from "../netlify/functions/lead";
 import { handler as assistant, nettoyer } from "../netlify/functions/assistant";
 
@@ -202,4 +203,24 @@ test("marge exigée : 2,5 points pour un actif ordinaire, 2 pour les meilleurs, 
   assert.ok(ordinaire.central < moyen.central && moyen.central < n1.central && n1.central < meilleur.central);
   proche(m({ emplacement: "n1", covenant: "national", risques: "pollution" }).primeExigee, 0.0245, 1e-9); // un défaut annule l'avantage
   proche(m({ covenant: "fragile" }).primeExigee, 0.025, 1e-9);
+});
+
+test("immeuble entier : annonce rennaise retrouvée, marge de 2 à 2,5 points, travaux et lots vides", () => {
+  const C = PRIME_FINANCEMENT.credit, i = (x) => estimerImmeuble({ commune: "35238", secteur: "centre", nbLogements: 4, loyerLogements: 24352, nbLocaux: 2, loyerLocaux: 24648, surface: 325, ...x });
+  const a = i({}); // annonce : 49 000 € de loyers, 786 000 € honoraires inclus
+  assert.ok(Math.abs((a.central + honorairesTTC(a.central)) / 786000 - 1) < 0.02);
+  for (const l of [1, 2, 3, 4, 8, 20]) for (const v of [0, 60]) for (const t of [0, 50000]) for (const loyer of [12000, 60000, 250000]) {
+    const r = i({ nbLogements: l, nbLocaux: 0, loyerLocaux: 0, loyerLogements: loyer, videLogements: v, travaux: t });
+    if (r.impossible) continue;
+    const y = (p) => r.revenu / (acteEnMains(p) + t);
+    assert.ok(y(r.central) >= C + r.prime - 1e-9 && y(r.high) >= C + 0.02 - 1e-9 && r.prime >= 0.02 - 1e-9 && r.prime <= 0.025 + 1e-9 && r.low < r.central && r.central <= r.high);
+  }
+  assert.ok(i({ travaux: 80000 }).central < a.central && i({ videLogements: 50 }).central > a.central);
+  assert.equal(i({ loyerLogements: "", loyerLocaux: "" }), null);
+  assert.ok(i({ travaux: 5e6 }).impossible);
+  assert.equal(i({ commune: "35051" }).repere, null);
+});
+test("immeuble entier : priorités des locataires", () => {
+  const s = (nbLogements, nbLocaux) => prioritesImmeuble({ nbLogements, nbLocaux }).map((x) => x.statut).join();
+  assert.equal(s(6, 1), "non,oui,verifier"); assert.equal(s(5, 0), "non,verifier"); assert.equal(s("", ""), "verifier");
 });

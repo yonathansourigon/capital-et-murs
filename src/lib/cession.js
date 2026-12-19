@@ -13,8 +13,8 @@ export function analyseLoyer(bien, estim) {
   const ecart = +bien.loyerHTHC / estim.loyerMarche - 1;
   const base = { ecart, loyerMarche: estim.loyerMarche, valeurMarche: estim.loyerMarche / estim.tauxAjuste };
   if (ecart > 0.15) return { ...base, niveau: "haut", titre: "Loyer supérieur à la référence", texte: "Un investisseur averti craindra une baisse au renouvellement ou au départ du locataire. Attendez-vous à ce que ce point soit négocié." };
-  if (ecart < -0.15) return { ...base, niveau: "bas", titre: "Loyer inférieur à la référence", texte: "L'actif recèle une réserve de valeur. Selon la date du bail, il peut être plus avantageux de traiter le renouvellement avant la cession." };
-  return { ...base, niveau: "marche", titre: "Loyer cohérent avec la référence", texte: "C'est un argument de cession : le revenu paraît durable aux yeux d'un investisseur." };
+  if (ecart < -0.15) return { ...base, niveau: "bas", titre: "Loyer inférieur à la référence", texte: "Le bien recèle une réserve de valeur. Selon la date du bail, il peut être plus avantageux de traiter le renouvellement avant la cession." };
+  return { ...base, niveau: "marche", titre: "Loyer cohérent avec la référence", texte: "C'est un argument de vente : le revenu paraît durable aux yeux d'un investisseur." };
 }
 
 /* ---- 2. Droit de préférence du locataire ---- */
@@ -26,12 +26,13 @@ const PROCEDURE = [
 
 export function droitPreference(bien) {
   const r = (statut, titre, texte, procedure = null) => ({ statut, titre, texte, procedure });
-  if (!bien.occupe) return r("non", "Sans objet", "L'actif est vacant : aucun locataire ne dispose d'un droit de préférence.");
+  if (!bien.occupe) return r("non", "Sans objet", "Le local est vide : aucun locataire ne dispose d'un droit de préférence.");
   if (bien.cession === "famille") return r("non", "Locataire en principe non prioritaire", "La vente au conjoint, à un ascendant ou à un descendant est exclue du dispositif. Attention : cette exception vise des personnes physiques, pas une société civile constituée avec vos enfants.");
-  if (bien.cession === "immeuble" || bien.cession === "plusieurs") return r("verifier", "Locataire en principe non prioritaire", "La cession globale d'un immeuble comprenant des locaux commerciaux, ou la cession unique de plusieurs locaux, est exclue du dispositif. La composition exacte de l'ensemble vendu doit être vérifiée.");
+  if (bien.cession === "immeuble") return r("verifier", "Locataire en principe non prioritaire", "La vente de l'immeuble entier est exclue du dispositif, même s'il ne comprend qu'un seul local commercial (Cour de cassation, 19 juin 2025, n° 23-19.292). Faites confirmer par le notaire que la vente porte bien sur tout l'immeuble.");
+  if (bien.cession === "plusieurs") return r("verifier", "Locataire en principe non prioritaire", "La cession unique de plusieurs locaux est exclue du dispositif. La composition exacte de l'ensemble vendu doit être vérifiée.");
   if (bien.bail === "derogatoire" || bien.bail === "sans_bail") return r("verifier", "À vérifier sur pièces", "Le dispositif vise les baux commerciaux. Un bail dérogatoire ou une convention précaire en est exclu, sauf s'il s'est transformé en bail commercial avec le temps.");
   if (bien.asset === "entrepot") return r("verifier", "Locataire en principe non prioritaire", "Les entrepôts et locaux à usage industriel sont exclus. C'est la destination prévue au bail qui compte, non l'activité exercée.");
-  if (bien.asset === "bureaux" || bien.asset === "activite") return r("verifier", "Situation à vérifier", "Pour cette classe d'actif, l'application du dispositif dépend de la destination prévue au bail. La prudence conseille de notifier le locataire.", PROCEDURE);
+  if (bien.asset === "bureaux" || bien.asset === "activite") return r("verifier", "Situation à vérifier", "Pour ce type de bien, l'application du dispositif dépend de la destination prévue au bail. La prudence conseille de notifier le locataire.", PROCEDURE);
   return r("oui", "Votre locataire est prioritaire", "Avant toute vente à un tiers, l'offre doit lui être notifiée. À défaut, la vente encourt la nullité. Il ne peut pas négocier le prix : il accepte ou renonce.", PROCEDURE);
 }
 

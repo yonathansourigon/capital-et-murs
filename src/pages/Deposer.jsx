@@ -11,7 +11,7 @@ import LeadForm from "../components/LeadForm";
 const DOCS = ["Titre de propriété", "Bail commercial et avenants", "État locatif et quittancements", "Avis de taxe foncière", "Diagnostic de performance énergétique", "Diagnostic amiante", "État des risques", "Plans et attestation de surface", "Charges et règlement de copropriété"];
 
 export default function Deposer() {
-  usePageMeta("Confier la vente de vos murs commerciaux à Rennes", "Présentez votre actif en toute confidentialité : un conseiller étudie le bail, le prix et les acquéreurs possibles.", { path: "/deposer" });
+  usePageMeta("Confier la vente de vos murs commerciaux à Rennes", "Présentez votre local en toute confidentialité : un conseiller étudie le bail, le prix et les acquéreurs possibles.", { path: "/deposer" });
   const { dossier } = useDossier();
   const b = dossier.bien, e = dossier.estimation;
   const [f, setF] = useState({ adresse: "", asset: b.asset, surface: b.surface, loyer: b.occupe ? b.loyerHTHC : "", prix: e ? Math.round(e.central) : "", desc: "" });
@@ -19,14 +19,14 @@ export default function Deposer() {
   const up = (k) => (v) => setF((s) => ({ ...s, [k]: v }));
   return (
     <>
-      <Hero titre="Confier un actif"><p>{e ? `Repris de votre bilan : valeur retenue ${fmtE(arrondiBas(e.central))}.` : <>Vous ne connaissez pas la valeur ? <Link to="/estimer" style={{ color: "var(--gold)" }}>Établissez d'abord votre bilan.</Link></>}</p></Hero>
+      <Hero titre="Confier votre vente"><p>{e ? `Repris de votre bilan : valeur retenue ${fmtE(arrondiBas(e.central))}.` : <>Vous ne connaissez pas la valeur ? <Link to="/estimer" style={{ color: "var(--gold)" }}>Établissez d'abord votre bilan.</Link></>}</p></Hero>
       <div className="wrap body cols even">
         <div className="card">
           <LeadForm type="cedant" bouton="Transmettre à un conseiller" succes="Un conseiller étudie votre dossier et vous rappelle."
             payload={{ ADRESSE: f.adresse, ACTIF: ASSETS[f.asset].label, COMMUNE: e ? COMMUNES[b.commune] : "", SURFACE: f.surface, LOYER: f.loyer, PRIX_SOUHAITE: f.prix, PRECISIONS: f.desc, PIECES: docs.join(", ") }}>
-            <Field label="Adresse de l'actif"><input value={f.adresse} onChange={(x) => up("adresse")(x.target.value)} autoComplete="off" /></Field>
+            <Field label="Adresse du local"><input value={f.adresse} onChange={(x) => up("adresse")(x.target.value)} autoComplete="off" /></Field>
             <div className="pair">
-              <Choix label="Classe d'actif" options={ASSETS} value={f.asset} onChange={up("asset")} />
+              <Choix label="Type de bien" options={ASSETS} value={f.asset} onChange={up("asset")} />
               <Nombre label="Surface (m²)" value={f.surface} onChange={up("surface")} />
               <Nombre label="Loyer annuel, si loué (€)" value={f.loyer} onChange={up("loyer")} />
               <Nombre label="Prix souhaité (€)" value={f.prix} onChange={up("prix")} />

@@ -11,6 +11,9 @@ import Deposer from "./pages/Deposer";
 import Investisseurs from "./pages/Investisseurs";
 import Simulateur from "./pages/Simulateur";
 import Assistant from "./pages/Assistant";
+import Immeuble from "./pages/Immeuble";
+import LocalVide from "./pages/LocalVide";
+import Ventes from "./pages/Ventes";
 import RendezVous from "./pages/RendezVous";
 import { Confidentialite, Honoraires, MentionsLegales } from "./pages/Legal";
 
@@ -31,6 +34,9 @@ export default function App() {
             <Route path="/deposer" element={<Deposer />} />
             <Route path="/investisseurs" element={<Investisseurs />} />
             <Route path="/simulateur" element={<Simulateur />} />
+            <Route path="/immeuble" element={<Immeuble />} />
+            <Route path="/local-vide" element={<LocalVide />} />
+            <Route path="/ventes" element={<Ventes />} />
             <Route path="/assistant" element={<Assistant />} />
             <Route path="/rendez-vous" element={<RendezVous />} />
             <Route path="/honoraires" element={<Honoraires />} />

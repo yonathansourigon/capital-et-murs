@@ -24,13 +24,13 @@ const pts = (x, d = 1) => (x * 100).toFixed(d).replace(".", ",") + " points";
 const REGIME = { particulier: "détention directe ou SCI à l'IR", is: "société à l'IS, après distribution", exploitant: "actif d'exploitation" };
 
 export default function Bilan() {
-  usePageMeta("Votre bilan de cession", "Valeur, loyer, droit de préférence et produit net de votre actif.", { path: "/bilan", noindex: true });
+  usePageMeta("Votre bilan de vente", "Valeur, loyer, droit de préférence et montant net.", { path: "/bilan", noindex: true });
   const { dossier } = useDossier();
   const [adresse, setAdresse] = useState("");
   const { bien: b, estimation: r, situation: s } = dossier;
 
   if (!r) return (
-    <div className="wrap narrow body stack" style={{ paddingTop: 60 }}><h1>Votre bilan n'est pas encore établi</h1><p className="soft">Renseignez l'actif pour obtenir sa valeur et votre produit net.</p><div><Bouton to="/estimer" kind="gold">Commencer</Bouton></div></div>
+    <div className="wrap narrow body stack" style={{ paddingTop: 60 }}><h1>Votre bilan n'est pas encore établi</h1><p className="soft">Décrivez votre local pour obtenir sa valeur et ce qu'il vous restera.</p><div><Bouton to="/estimer" kind="gold">Commencer</Bouton></div></div>
   );
 
   const revenu = r.mode === "income";
@@ -45,7 +45,7 @@ export default function Bilan() {
 
   return (
     <>
-      <Hero sur="Bilan de cession" titre={`${a.label}, ${fmtNum(b.surface)} m² à ${COMMUNES[b.commune]}`} />
+      <Hero sur="Bilan de vente" titre={`${a.label}, ${fmtNum(b.surface)} m² à ${COMMUNES[b.commune]}`} />
       <div className="wrap body cols wide">
         <div className="stack">
           <section className="value">
@@ -58,7 +58,7 @@ export default function Bilan() {
           {revenu && <section className="card">
             <h3>Comment cette valeur est construite</h3>
             <Lignes rows={[["Taux de référence du secteur", fmtPct(r.tauxBase)], ...r.adj.map((x) => [x.label.charAt(0).toUpperCase() + x.label.slice(1), fmtBps(x.bps)]), ["Taux retenu", fmtPct(r.tauxAjuste), "total"], b.occupe && ["Rendement acte en mains", fmtPct(r.rendementActe)], b.occupe && ["Écart avec le crédit (" + fmtPct(PRIME_FINANCEMENT.credit, 1) + ")", "+" + pts(r.prime)]]} />
-            <p className="small soft" style={{ marginTop: 10 }}>100 pb = 1 point de taux. Un taux plus bas augmente la valeur. {b.occupe && `Le rendement acte en mains ajoute au prix les frais d'acte et les honoraires. Un investisseur l'attend au-dessus du taux de son crédit, d'au moins 2 points pour les meilleurs actifs et 2,5 points pour les autres. Écart minimal retenu pour le vôtre : ${(r.primeExigee * 100).toFixed(2).replace(/0$/, "").replace(/\.0?$/, "").replace(".", ",")} points.`} {r.wDvf > 0 ? `Corroboré par ${r.dvf.echantillon.retenu} ventes réelles de locaux professionnels${r.dvf.bande ? " de surface comparable" : ""} dans la commune (source DGFiP, ${r.dvf.periode}).` : r.dvfEcartee ? "Les ventes publiques de la commune mélangent des locaux trop différents du vôtre : elles n'ont pas été retenues." : "Les ventes réelles de la commune n'ont pas pu être consultées : l'estimation repose sur le rendement et nos références de marché."}</p>
+            <p className="small soft" style={{ marginTop: 10 }}>100 pb = 1 point de taux. Un taux plus bas augmente la valeur. {b.occupe && `Le rendement acte en mains ajoute au prix les frais d'acte et les honoraires. Un investisseur l'attend au-dessus du taux de son crédit, d'au moins 2 points pour les meilleurs biens et 2,5 points pour les autres. Écart minimal retenu pour le vôtre : ${(r.primeExigee * 100).toFixed(2).replace(/0$/, "").replace(/\.0?$/, "").replace(".", ",")} points.`} {r.wDvf > 0 ? `Corroboré par ${r.dvf.echantillon.retenu} ventes réelles de locaux professionnels${r.dvf.bande ? " de surface comparable" : ""} dans la commune (source DGFiP, ${r.dvf.periode}).` : r.dvfEcartee ? "Les ventes publiques de la commune mélangent des locaux trop différents du vôtre : elles n'ont pas été retenues." : "Les ventes réelles de la commune n'ont pas pu être consultées : l'estimation repose sur le rendement et nos références de marché."}</p>
           </section>}
 
           {revenu && <section className="card">
@@ -96,7 +96,7 @@ export default function Bilan() {
           </section>}
 
           <section className="card">
-            <h3>À régler avant de présenter l'actif</h3>
+            <h3>À régler avant de mettre en vente</h3>
             <ul className="todo">{points.map((p) => <li key={p.titre}><strong>{p.titre}</strong><span className="soft">{p.texte}</span></li>)}</ul>
           </section>
           <div className="row noprint">{import.meta.env?.VITE_PREVIEW !== "1" && <Bouton kind="line" onClick={() => window.print()}>Imprimer ou enregistrer en PDF</Bouton>}<Bouton to="/estimer" kind="line">Modifier les données</Bouton></div>
@@ -106,7 +106,7 @@ export default function Bilan() {
           <h3>Faites confirmer ce prix</h3>
           <p className="soft" style={{ marginBottom: 16 }}>Un conseiller lit votre bail, vérifie l'emplacement et vous remet un avis de valeur argumenté. Votre locataire n'est pas contacté.</p>
           <LeadForm type="bilan" payload={payload} bouton="Demander l'avis de valeur" succes="Un conseiller vous rappelle pour convenir d'un échange.">
-            <Field label="Adresse de l'actif"><input value={adresse} onChange={(e) => setAdresse(e.target.value)} autoComplete="off" /></Field>
+            <Field label="Adresse du local"><input value={adresse} onChange={(e) => setAdresse(e.target.value)} autoComplete="off" /></Field>
           </LeadForm>
         </aside>
       </div>

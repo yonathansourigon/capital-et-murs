@@ -1,6 +1,6 @@
 # Capital & murs
 
-Bilan de cession et vente de murs commerciaux à Rennes Métropole : valeur au
+Bilan de cession et vente de murs commerciaux et d'immeubles à Rennes Métropole : valeur au
 rendement, niveau du loyer, droit de préférence du locataire, produit net.
 
 ## Avant la mise en ligne
@@ -23,6 +23,9 @@ rendement, niveau du loyer, droit de préférence du locataire, produit net.
 Le parcours est prérempli et la référence `A123` revient dans l'alerte. Tous les
 paramètres sont facultatifs. Ne jamais y mettre de nom ni d'adresse.
 
+Immeuble entier :
+`https://capitaletmurs.fr/immeuble?ref=A123&secteur=centre&logements=4&loyerlogements=24000&locaux=2&loyerlocaux=25000&surface=325`
+
 ## Caler l'estimation
 
 Copier `outils/references-modele.csv` en `prive/references.csv` (dossier jamais
@@ -35,6 +38,12 @@ et fait évoluer toutes les estimations (`SENSIBILITE_CREDIT` dans `src/lib/conf
 
 Après modification de `worker/dvf-commercial-worker.js`, redéployer le Worker
 Cloudflare `capitaletmurs-dvf`.
+
+## Ajouter une vente réalisée
+
+Compléter `src/data/ventes.js` (ventes signées uniquement). À partir de trois ventes,
+la page « Ventes réalisées » entre automatiquement dans le menu : ajouter alors
+`/ventes` à `public/sitemap.xml`.
 
 ## Publier un actif
 
@@ -71,7 +80,8 @@ src/
 │                          seo, lead, tracking
 ├── store/dossier.jsx     dossier partagé (la valeur circule sans ressaisie)
 ├── pages/                Accueil, Estimer, Bilan, Arbitrage, Fiscalite, Deposer,
-│                          Investisseurs, Assistant, RendezVous, Legal
+│                          Investisseurs (Acheter), Immeuble, LocalVide, Ventes, Simulateur,
+│                          Assistant, RendezVous, Legal
 ├── App.jsx               routeur + DossierProvider
 └── main.jsx
 netlify/functions/        assistant (proxy API Claude), lead (Brevo)

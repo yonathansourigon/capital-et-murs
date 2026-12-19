@@ -3,9 +3,10 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { IDENTITE } from "../lib/identite";
 import { GTM_ID, chargerGtm, enregistrerConsentement, lireConsentement } from "../lib/tracking";
+import { MIN_MENU, VENTES } from "../data/ventes";
 import logo from "../assets/logo.png";
 
-const NAV = [["/estimer", "Estimer"], ["/deposer", "Confier un actif"], ["/investisseurs", "Investir"], ["/simulateur", "Simuler"], ["/rendez-vous", "Rendez-vous"]];
+const NAV = [["/estimer", "Vendre un local"], ["/immeuble", "Vendre un immeuble"], ["/local-vide", "Mon local est vide"], ["/investisseurs", "Acheter"], ...(VENTES.length >= MIN_MENU ? [["/ventes", "Ventes réalisées"]] : []), ["/rendez-vous", "Contact"]];
 
 export function Header() {
   const { pathname } = useLocation();
@@ -13,7 +14,7 @@ export function Header() {
   useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [pathname]);
   return (
     <header className="top"><div className="wrap">
-      <Link to="/"><img src={logo} alt="Capital & murs, accueil" width="131" height="34" /></Link>
+      <Link to="/"><img src={logo} alt="Capital & murs, accueil" width="178" height="46" /></Link>
       <button className="menu" aria-expanded={open} aria-controls="nav" onClick={() => setOpen(!open)}>{open ? "Fermer" : "Menu"}</button>
       <nav id="nav" className={open ? "open" : ""}>{NAV.map(([to, l]) => <NavLink key={to} to={to}>{l}</NavLink>)}</nav>
     </div></header>
@@ -23,9 +24,9 @@ export function Header() {
 export function Footer() {
   return (
     <footer className="foot"><div className="wrap">
-      <p><strong style={{ color: "#fff" }}>Capital & murs</strong>, une marque de {IDENTITE.societe} ({IDENTITE.enseigne}) · {IDENTITE.adresse} · <a href={"tel:" + IDENTITE.telLien}>{IDENTITE.tel}</a></p>
+      <p><strong style={{ color: "#fff" }}>Capital & murs</strong>, murs commerciaux et immeubles à Rennes. Une marque de {IDENTITE.societe} ({IDENTITE.enseigne}) · {IDENTITE.adresse} · <a href={"tel:" + IDENTITE.telLien}>{IDENTITE.tel}</a></p>
       <p style={{ marginTop: 6 }}>Carte professionnelle T {IDENTITE.carteT}. Estimations et simulations indicatives.</p>
-      <div className="row"><Link to="/assistant">Assistant</Link><Link to="/honoraires">Honoraires</Link><Link to="/mentions-legales">Mentions légales</Link><Link to="/confidentialite">Confidentialité</Link></div>
+      <div className="row"><Link to="/deposer">Confier une vente</Link><Link to="/simulateur">Simulateur</Link><Link to="/assistant">Assistant</Link><Link to="/honoraires">Honoraires</Link><Link to="/mentions-legales">Mentions légales</Link><Link to="/confidentialite">Confidentialité</Link></div>
     </div></footer>
   );
 }

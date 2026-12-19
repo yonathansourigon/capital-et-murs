@@ -7,16 +7,16 @@ import { useState, useRef, useEffect } from "react";
 import { usePageMeta } from "../lib/seo";
 import { C, serif, ui } from "../theme";
 
-const HELLO = "Bonjour. Je suis l'assistant d'expertise de Capital & murs. Interrogez-moi sur la valorisation d'un actif, un taux de rendement, un bail commercial ou la fiscalité d'une cession.";
+const HELLO = "Bonjour. Je suis l'assistant d'expertise de Capital & murs. Posez-moi vos questions sur le prix de vos murs, un rendement, un bail commercial ou l'impôt à la vente.";
 const SUGG = [
   "Comment valorise-t-on un local loué 24 000 €/an en centre-ville ?",
   "Quel taux de rendement viser sur un entrepôt à Rennes ?",
   "Mon locataire est-il prioritaire si je vends ?",
-  "Détention directe ou société à l'IS : quelle différence à la cession ?",
+  "Détention directe ou société à l'IS : quelle différence à la vente ?",
 ];
 
 export default function Assistant() {
-  usePageMeta("Assistant murs commerciaux", "Posez vos questions sur la valeur, le bail commercial ou la fiscalité d'une cession de murs.", { path: "/assistant" });
+  usePageMeta("Assistant murs commerciaux", "Posez vos questions sur la valeur, le bail commercial ou l'impôt à la vente de murs.", { path: "/assistant" });
   const [msgs, setMsgs] = useState([{ role: "assistant", content: HELLO }]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
