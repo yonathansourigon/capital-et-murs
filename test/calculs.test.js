@@ -13,7 +13,7 @@ const proche = (a, b, t = 1) => assert.ok(Math.abs(a - b) <= t, `${a} ≠ ${b}`)
 
 test("estimation : 70 % rendement, 30 % comparaison, sans DVF", () => {
   const r = estimate(bien(), null);
-  proche(r.central, (24000 / 0.06) * 0.7 + 95 * 4200 * Math.pow(0.95, -0.15) * 0.3);
+  proche(r.central, (24000 / 0.06) * 0.7 + 95 * 4200 * effetSurface("murs", 95) * 0.3);
   assert.equal(r.wDvf, 0);
 });
 test("DVF indisponible : null, jamais de données inventées", async () => assert.equal(await fetchDvf("35238"), null));
@@ -98,6 +98,8 @@ test("surface : le loyer au m² décroît, et vaut 1 à 100 m²", () => {
   assert.equal(effetSurface("murs", 100), 1);
   assert.ok(effetSurface("murs", 30) > 1.15 && effetSurface("murs", 600) < 0.8);
   assert.equal(effetSurface("immeuble", 600), 1);
+  // Médianes relevées à Rennes (déc. 2026) : 40-60 m² 351 €, 60-120 m² 267 €, 120-600 m² 150 €
+  for (const [s, m] of [[50, 351], [80, 267], [243, 150]]) { const l = 250 * effetSurface("murs", s); assert.ok(Math.abs(l / m - 1) < 0.25, `${s} m² : ${l}`); }
 });
 test("DVF : une médiane aberrante est écartée, une médiane proche compte", () => {
   const d = (m) => ({ confiance: "elevee", prixM2: { median: m } });

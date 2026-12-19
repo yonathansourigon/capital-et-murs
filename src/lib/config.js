@@ -27,11 +27,13 @@ export const VALUATION = {
 };
 
 /* Effet de la surface sur le loyer et le prix au m² : (surface / ref) ^ exposant.
-   PROVISOIRE : ordre de grandeur à caler sur vos références réelles
-   (voir README, « Caler l'estimation »). 0 = aucun effet. */
+   Murs : calé sur 36 loyers affichés à Rennes (LoopNet, 19/12/2026), de 24 à
+   2 055 m². Pente observée entre -0,29 et -0,58 ; -0,35 retenu par prudence, car
+   les petites boutiques sont aussi les mieux placées. Autres classes d'actif :
+   hypothèses à vérifier. Loyers affichés, non signés. 0 = aucun effet. */
 export const SURFACE = {
   ref: 100, min: 20, max: 1500,
-  exposant: { murs: -0.15, immeuble: 0, bureaux: -0.05, activite: -0.08, entrepot: -0.08, foncier: 0 },
+  exposant: { murs: -0.35, immeuble: 0, bureaux: -0.05, activite: -0.08, entrepot: -0.08, foncier: 0 },
 };
 
 /* Cohérence DVF : la catégorie publique mélange boutiques, bureaux et ateliers.
