@@ -1,6 +1,6 @@
 # Capital & murs
 
-Bilan de cession et vente de murs commerciaux à Rennes Métropole : valeur au
+Bilan de cession et vente de murs commerciaux et d'immeubles à Rennes Métropole : valeur au
 rendement, niveau du loyer, droit de préférence du locataire, produit net.
 
 ## Avant la mise en ligne

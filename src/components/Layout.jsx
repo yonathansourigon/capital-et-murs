@@ -24,7 +24,7 @@ export function Header() {
 export function Footer() {
   return (
     <footer className="foot"><div className="wrap">
-      <p><strong style={{ color: "#fff" }}>Capital & murs</strong>, transaction de murs commerciaux à Rennes. Une marque de {IDENTITE.societe} ({IDENTITE.enseigne}) · {IDENTITE.adresse} · <a href={"tel:" + IDENTITE.telLien}>{IDENTITE.tel}</a></p>
+      <p><strong style={{ color: "#fff" }}>Capital & murs</strong>, murs commerciaux et immeubles à Rennes. Une marque de {IDENTITE.societe} ({IDENTITE.enseigne}) · {IDENTITE.adresse} · <a href={"tel:" + IDENTITE.telLien}>{IDENTITE.tel}</a></p>
       <p style={{ marginTop: 6 }}>Carte professionnelle T {IDENTITE.carteT}. Estimations et simulations indicatives.</p>
       <div className="row"><Link to="/deposer">Confier une vente</Link><Link to="/simulateur">Simulateur</Link><Link to="/assistant">Assistant</Link><Link to="/honoraires">Honoraires</Link><Link to="/mentions-legales">Mentions légales</Link><Link to="/confidentialite">Confidentialité</Link></div>
     </div></footer>

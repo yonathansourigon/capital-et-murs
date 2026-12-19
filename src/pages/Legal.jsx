@@ -10,10 +10,10 @@ const ttc = (v) => v > 1 ? fmtE(v * (1 + HONORAIRES.tva)) : fmtPct(v * (1 + HONO
 const ht = (v) => v > 1 ? fmtE(v) : fmtPct(v, 1);
 
 export function Honoraires() {
-  usePageMeta("Honoraires", "Barème des honoraires de transaction de Capital & murs pour les murs commerciaux, bureaux et locaux d'activité.", { path: "/honoraires" });
+  usePageMeta("Honoraires", "Barème des honoraires de transaction de Capital & murs pour les murs commerciaux, bureaux, locaux d'activité et immeubles entiers.", { path: "/honoraires" });
   return (
     <Page titre="Honoraires de transaction">
-      <p style={{ marginTop: 14 }}>Prix maximums pratiqués pour la vente de murs commerciaux, de bureaux et de locaux d'activité, à la charge de l'{HONORAIRES.charge}. Ils sont dus à la signature de l'acte authentique.</p>
+      <p style={{ marginTop: 14 }}>Prix maximums pratiqués pour la vente de murs commerciaux, de bureaux, de locaux d'activité et d'immeubles entiers, à la charge de l'{HONORAIRES.charge}. Ils sont dus à la signature de l'acte authentique.</p>
       {HONORAIRES.mandats.map((m) => (
         <section className="card" style={{ marginTop: 18 }} key={m.nom}>
           <h2 style={{ margin: "0 0 10px", fontSize: 21 }}>{m.nom}</h2>
