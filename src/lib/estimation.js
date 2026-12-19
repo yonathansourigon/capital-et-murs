@@ -8,6 +8,7 @@
 
 import { ASSETS, ETATS, EMPLACEMENT, EMPL_SENS, COVENANT, BAIL, VETUSTE, CHARGES, RISQUES } from "./referentiel";
 import { VALUATION, DVF_W_CONF, DVF_COHERENCE, INCERTITUDE, PRIME_FINANCEMENT, SENSIBILITE_CREDIT, SURFACE } from "./config";
+import { acteEnMains, prixPourBudget } from "./acquisition";
 import { clamp } from "./format";
 
 export const effetSurface = (asset, surface) =>
@@ -62,13 +63,6 @@ export function estimate(bien, dvf = null, credit = PRIME_FINANCEMENT.credit) {
   tauxAjuste = clamp(tauxAjuste, tauxBase * VALUATION.tauxFloorRatio, tauxBase * VALUATION.tauxCeilRatio);
   tauxAjuste = clamp(tauxAjuste, VALUATION.tauxAbsMin, VALUATION.tauxAbsMax);
 
-  /* ---- Plancher : le rendement couvre le financement et la prime exigée ---- */
-  const plancher = credit + PRIME_FINANCEMENT.central;
-  if (tauxAjuste < plancher) {
-    adj.push({ label: "plancher lié au taux de crédit", bps: plancher - tauxAjuste });
-    tauxAjuste = plancher;
-  }
-
   /* ---- Loyers et méthodes ---- */
   const surf = effetSurface(bien.asset, bien.surface);
   const loyerM2 = a.loyer[bien.secteur] * loyerMult * surf;
@@ -76,6 +70,14 @@ export function estimate(bien, dvf = null, credit = PRIME_FINANCEMENT.credit) {
   const loyerMarche = (+bien.surface || 0) * loyerM2 * coef;
   const loyerRetenu = bien.occupe && +bien.loyerHTHC > 0 ? +bien.loyerHTHC : loyerMarche;
   const abatt = bien.occupe ? 1 : VALUATION.abattVacant;
+
+  /* ---- Plancher : le rendement acte en mains couvre le crédit et la prime exigée ---- */
+  const prixPlafond = prixPourBudget(loyerRetenu / (credit + PRIME_FINANCEMENT.central));
+  const plancher = prixPlafond > 0 ? loyerRetenu / prixPlafond : tauxAjuste;
+  if (tauxAjuste < plancher) {
+    adj.push({ label: "plancher lié au taux de crédit", bps: plancher - tauxAjuste });
+    tauxAjuste = plancher;
+  }
 
   const valRevenu = (loyerRetenu / tauxAjuste) * abatt;
 
@@ -101,8 +103,8 @@ export function estimate(bien, dvf = null, credit = PRIME_FINANCEMENT.credit) {
 
   return {
     mode: "income",
-    central, low: central * (1 - f), high: bien.occupe ? Math.min(central * (1 + f), loyerRetenu / (credit + PRIME_FINANCEMENT.minimum)) : central * (1 + f),
-    plancher, prime: central > 0 ? loyerRetenu / central - credit : 0,
+    central, low: central * (1 - f), high: bien.occupe ? Math.min(central * (1 + f), prixPourBudget(loyerRetenu / (credit + PRIME_FINANCEMENT.minimum))) : central * (1 + f),
+    plancher, rendementActe: central > 0 ? loyerRetenu / acteEnMains(central) : 0, prime: central > 0 ? loyerRetenu / acteEnMains(central) - credit : 0,
     valRevenu, valComp, compTheo, compDvf, wDvf, dvfEcartee: !!mediane && coherence === 0, marge: f,
     loyerRetenu, loyerMarche, loyerM2, prixTheo,
     tauxBase, tauxAjuste, adj,

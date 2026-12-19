@@ -5,6 +5,7 @@ import { calcIR, calcIS, produitNet, abattementsIR } from "../src/lib/fiscalite"
 import { analyseLoyer, droitPreference, pointsVigilance } from "../src/lib/cession";
 import { fetchDvf } from "../src/lib/dvf";
 import { ASSETS, BAIL, CESSION, COVENANT, DEFAULT_BIEN, DEFAULT_SITUATION, EMPLACEMENT, SECTEURS } from "../src/lib/referentiel";
+import { acteEnMains, honorairesTTC, prixPourBudget } from "../src/lib/acquisition";
 import { PRIME_FINANCEMENT } from "../src/lib/config";
 import { handler as lead, telE164 } from "../netlify/functions/lead";
 import { handler as assistant, nettoyer } from "../netlify/functions/assistant";
@@ -13,8 +14,11 @@ const bien = (p) => ({ ...DEFAULT_BIEN, surface: 95, loyerHTHC: 24000, ...p });
 const proche = (a, b, t = 1) => assert.ok(Math.abs(a - b) <= t, `${a} ≠ ${b}`);
 
 test("estimation : 90 % rendement, 10 % comparaison, sans DVF", () => {
-  const r = estimate(bien(), null);
-  proche(r.central, (24000 / 0.0725) * 0.9 + 95 * 4200 * effetSurface("murs", 95) * 0.1);
+  const formule = (l) => (l / 0.0725) * 0.9 + 95 * 4200 * effetSurface("murs", 95) * 0.1;
+  proche(estimate(bien({ loyerHTHC: 36000 }), null).central, formule(36000));
+  const r = estimate(bien(), null); // ici la comparaison tire le prix au-dessus du plafond : il s'applique
+  proche(r.central, 24000 / (PRIME_FINANCEMENT.credit + 0.025) / (1 + 0.075 + 0.055 * 1.2));
+  assert.ok(r.central < formule(24000));
   assert.equal(r.wDvf, 0);
 });
 test("DVF indisponible : null, jamais de données inventées", async () => assert.equal(await fetchDvf("35238"), null));
@@ -161,7 +165,7 @@ test("règle : rendement toujours supérieur au crédit de 2,5 points (2 en haut
     for (const covenant of Object.keys(COVENANT)) for (const bail of Object.keys(BAIL)) for (const bailFerme of [0, 4, 12]) for (const surface of [20, 100, 900]) for (const loyerHTHC of [4000, 30000, 200000])
       for (const dvf of [null, { confiance: "elevee", prixM2: { median: 6000 } }]) {
         const r = estimate(bien({ asset, secteur, emplacement, covenant, bail, bailFerme, surface, loyerHTHC, charges: "net", vetuste: "recent", etat: "neuf" }), dvf);
-        assert.ok(loyerHTHC / r.central >= C + 0.025 - 1e-9 && loyerHTHC / r.high >= C + 0.02 - 1e-9 && r.tauxAjuste >= C + 0.025 - 1e-9 && r.low < r.central && r.central <= r.high);
+        assert.ok(loyerHTHC / acteEnMains(r.central) >= C + 0.025 - 1e-9 && loyerHTHC / acteEnMains(r.high) >= C + 0.02 - 1e-9 && r.tauxAjuste >= C + 0.025 - 1e-9 && r.low < r.central && r.central <= r.high);
         n++; if (r.adj.some((x) => x.label.startsWith("plancher"))) plancher++;
       }
   console.log("combinaisons", n, "plancher actif", plancher);
@@ -173,10 +177,20 @@ test("les estimations suivent le taux de crédit, sans jamais passer sous l'éca
     const v = [0.02, 0.028, 0.038, 0.048, 0.058].map((c) => {
       const r = estimate(b, null, c);
       assert.ok(r.tauxAjuste >= c + 0.025 - 1e-9);
-      if (occupe) assert.ok(20000 / r.central >= c + 0.025 - 1e-9);
+      if (occupe) assert.ok(20000 / acteEnMains(r.central) >= c + 0.025 - 1e-9);
       return r.central;
     });
     for (let i = 1; i < v.length; i++) assert.ok(v[i] < v[i - 1]);
     assert.equal(estimate(b).central, v[2]);
+  }
+});
+
+test("acte en mains : frais d'acte et honoraires du barème, réciproque exacte", () => {
+  assert.equal(Math.round(honorairesTTC(100000)), 10800);
+  assert.equal(Math.round(acteEnMains(400000)), 456400); // 7,5 % + 6,6 %
+  for (let t = 20000; t < 3e6; t += 3777) {
+    const p = prixPourBudget(t);
+    for (const k of [1, 0.999, 0.97, 0.8]) assert.ok(acteEnMains(p * k) <= t + 1e-6);
+    assert.ok(prixPourBudget(t + 1) > p);
   }
 });

@@ -30,7 +30,7 @@ envoyé sur GitHub), y saisir vos ventes et loyers réels, puis `npm run calage`
 L'outil affiche les écarts et suggère les taux et l'effet de surface à régler dans
 `src/lib/config.js` et `src/lib/referentiel.js`. L'effet de surface des murs
 est calé sur 36 loyers affichés à Rennes en décembre 2026. Actualiser aussi `src/data/marche.js` chaque trimestre : le taux
-de crédit y fixe le rendement plancher (crédit + 2,5 points, + 2 en haut de fourchette)
+de crédit y fixe le rendement plancher acte en mains (crédit + 2,5 points, + 2 en haut de fourchette)
 et fait évoluer toutes les estimations (`SENSIBILITE_CREDIT` dans `src/lib/config.js`).
 
 Après modification de `worker/dvf-commercial-worker.js`, redéployer le Worker

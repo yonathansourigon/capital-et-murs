@@ -9,8 +9,13 @@ import { MARCHE } from "../data/marche";
 /* RÈGLE : le rendement d'un actif doit dépasser le taux de financement.
    Valeur centrale : au moins crédit + 2,5 points. Haut de fourchette : au moins
    crédit + 2 points. Le taux de crédit vient de src/data/marche.js : l'actualiser
-   déplace automatiquement le plancher. Rendement = loyer HT HC / prix hors honoraires. */
+   déplace automatiquement le plancher. Rendement ACTE EN MAINS = loyer HT HC /
+   (prix net vendeur + frais d'acte + honoraires TTC), voir acquisition.js. */
 export const PRIME_FINANCEMENT = { credit: MARCHE.credit.v, central: 0.025, minimum: 0.02 };
+
+/* Frais d'acte dans l'ancien : droits de mutation 6,32 % en Ille-et-Vilaine (taux
+   départemental de 5 %), sécurité immobilière 0,10 %, notaire et débours. */
+export const FRAIS_ACTE = 0.075;
 
 /* Les estimations suivent le crédit. Les taux du référentiel ont été calés avec un
    crédit à creditCalage : toute variation depuis est répercutée pour la part
