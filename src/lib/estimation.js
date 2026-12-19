@@ -7,8 +7,11 @@
    ========================================================================== */
 
 import { ASSETS, ETATS, EMPLACEMENT, EMPL_SENS, COVENANT, BAIL, VETUSTE, CHARGES, RISQUES } from "./referentiel";
-import { VALUATION, DVF_W_CONF } from "./config";
+import { VALUATION, DVF_W_CONF, DVF_COHERENCE, INCERTITUDE, SURFACE } from "./config";
 import { clamp } from "./format";
+
+export const effetSurface = (asset, surface) =>
+  Math.pow(clamp(+surface || SURFACE.ref, SURFACE.min, SURFACE.max) / SURFACE.ref, SURFACE.exposant[asset] ?? 0);
 
 /**
  * @param {object} bien  - voir DEFAULT_BIEN
@@ -58,8 +61,9 @@ export function estimate(bien, dvf = null) {
   tauxAjuste = clamp(tauxAjuste, VALUATION.tauxAbsMin, VALUATION.tauxAbsMax);
 
   /* ---- Loyers et méthodes ---- */
-  const loyerM2 = a.loyer[bien.secteur] * loyerMult;
-  const prixTheo = a.prix[bien.secteur] * prixMult;
+  const surf = effetSurface(bien.asset, bien.surface);
+  const loyerM2 = a.loyer[bien.secteur] * loyerMult * surf;
+  const prixTheo = a.prix[bien.secteur] * prixMult * surf;
   const loyerMarche = (+bien.surface || 0) * loyerM2 * coef;
   const loyerRetenu = bien.occupe && +bien.loyerHTHC > 0 ? +bien.loyerHTHC : loyerMarche;
   const abatt = bien.occupe ? 1 : VALUATION.abattVacant;
@@ -67,19 +71,26 @@ export function estimate(bien, dvf = null) {
   const valRevenu = (loyerRetenu / tauxAjuste) * abatt;
 
   // Comparaison : mélange référence théorique ↔ médiane DVF selon la confiance
-  const wDvf = dvf && dvf.prixM2 && dvf.prixM2.median ? (DVF_W_CONF[dvf.confiance] ?? 0) : 0;
+  // La médiane porte sur un emplacement moyen : on lui applique les mêmes correctifs.
+  // Si elle provient déjà de surfaces voisines (dvf.bande), pas de correctif de surface.
+  const mediane = dvf?.prixM2?.median || 0;
+  const dvfM2 = mediane * prixMult * (dvf?.bande ? 1 : surf);
+  const ecartDvf = mediane ? Math.abs(Math.log(dvfM2 / prixTheo)) : Infinity;
+  const coherence = clamp((DVF_COHERENCE.nul - ecartDvf) / (DVF_COHERENCE.nul - DVF_COHERENCE.plein), 0, 1);
+  const wDvf = mediane ? (DVF_W_CONF[dvf.confiance] ?? 0) * coherence : 0;
   const compTheo = (+bien.surface || 0) * prixTheo * coef;
-  const compDvf = wDvf ? (+bien.surface || 0) * dvf.prixM2.median : compTheo;
+  const compDvf = wDvf ? (+bien.surface || 0) * dvfM2 * coef : compTheo;
   const valComp = compTheo * (1 - wDvf) + compDvf * wDvf;
 
   const wRev = bien.occupe ? VALUATION.wRevLoue : VALUATION.wRevVacant;
   const central = valRevenu * wRev + valComp * (1 - wRev);
-  const f = VALUATION.fourchette;
+  const decale = bien.occupe && loyerMarche > 0 && Math.abs(loyerRetenu / loyerMarche - 1) > 0.15;
+  const f = Math.min(INCERTITUDE.max, VALUATION.fourchette + (wDvf < 0.2 ? INCERTITUDE.sansDvf : 0) + (decale ? INCERTITUDE.loyerDecale : 0) + (bien.occupe ? 0 : INCERTITUDE.vacant));
 
   return {
     mode: "income",
     central, low: central * (1 - f), high: central * (1 + f),
-    valRevenu, valComp, compTheo, compDvf, wDvf,
+    valRevenu, valComp, compTheo, compDvf, wDvf, dvfEcartee: !!mediane && coherence === 0, marge: f,
     loyerRetenu, loyerMarche, loyerM2, prixTheo,
     tauxBase, tauxAjuste, adj,
     rendementImplicite: central > 0 ? loyerRetenu / central : 0,

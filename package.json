@@ -9,7 +9,8 @@
     "ssg": "node prerender.js",
     "build:ssg": "vite build && node prerender.js",
     "preview": "vite preview",
-    "test": "esbuild test/calculs.test.js --bundle --platform=node --format=esm --outfile=.test/calculs.test.mjs --log-level=error && node --test .test/calculs.test.mjs"
+    "test": "esbuild test/calculs.test.js --bundle --platform=node --format=esm --outfile=.test/calculs.test.mjs --log-level=error && node --test .test/calculs.test.mjs",
+    "calage": "esbuild outils/calage.js --bundle --platform=node --format=esm --outfile=.test/calage.mjs --log-level=error && node .test/calage.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

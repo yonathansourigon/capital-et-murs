@@ -9,6 +9,7 @@ import Arbitrage from "./pages/Arbitrage";
 import Fiscalite from "./pages/Fiscalite";
 import Deposer from "./pages/Deposer";
 import Investisseurs from "./pages/Investisseurs";
+import Simulateur from "./pages/Simulateur";
 import Assistant from "./pages/Assistant";
 import RendezVous from "./pages/RendezVous";
 import { Confidentialite, Honoraires, MentionsLegales } from "./pages/Legal";
@@ -29,6 +30,7 @@ export default function App() {
             <Route path="/fiscalite" element={<Fiscalite />} />
             <Route path="/deposer" element={<Deposer />} />
             <Route path="/investisseurs" element={<Investisseurs />} />
+            <Route path="/simulateur" element={<Simulateur />} />
             <Route path="/assistant" element={<Assistant />} />
             <Route path="/rendez-vous" element={<RendezVous />} />
             <Route path="/honoraires" element={<Honoraires />} />

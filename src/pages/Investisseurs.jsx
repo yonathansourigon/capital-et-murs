@@ -4,21 +4,27 @@ import { ACTIFS } from "../data/actifs";
 import { ASSETS, SECTEURS } from "../lib/referentiel";
 import { fmtE, fmtNum, fmtPct } from "../lib/format";
 import { usePageMeta } from "../lib/seo";
-import { Choix, Field, Hero, Lignes } from "../components/ui";
+import { Bouton, Choix, Field, Hero, Lignes } from "../components/ui";
 import LeadForm from "../components/LeadForm";
+import Notes from "../components/Notes";
+import { noterActif } from "../lib/notation";
 
 const FINANCEMENT = { etude: "À étudier", banque: "Accord de principe de la banque", comptant: "Fonds propres disponibles" };
 const ACHETEUR = { particulier: "En nom propre", sci: "SCI", societe: "Société", fonciere: "Foncière ou marchand de biens" };
 
 function Actif({ a, onChoisir }) {
-  const net = (a.loyer - (a.chargesBailleur || 0)) / a.prix;
+  const net = (a.loyer - (a.chargesBailleur || 0)) / a.prix, n = noterActif(a);
   return (
     <article className="card">
       <h3>{ASSETS[a.type].label}, {fmtNum(a.surface)} m²</h3>
-      <p className="soft">{a.secteur} · réf. {a.ref}</p>
+      <p className="soft">{a.secteur} · réf. {a.ref}{n.globale && <> · <strong>{String(n.globale).replace(".", ",")} / 5</strong></>}</p>
       <Lignes rows={[["Prix, honoraires inclus", fmtE(a.prix)], ["Loyer annuel HT HC", fmtE(a.loyer)], ["Rendement après charges non récupérables", fmtPct(net, 1)], ["Locataire", a.locataire], ["Prochaine échéance du bail", a.bailEcheance]]} />
       <p className="small soft" style={{ margin: "10px 0" }}>{a.note} Honoraires : {a.honoraires}.</p>
+      {n.notes.length > 0 && <details style={{ marginBottom: 12 }}><summary>Voir la notation</summary><div style={{ paddingTop: 8 }}><Notes notation={n} /></div></details>}
+      <div className="stack" style={{ gap: 10 }}>
+      <Bouton kind="navy" full to={`/simulateur?prix=${a.prix}&loyer=${a.loyer}&charges=${a.chargesBailleur || 0}&ref=${encodeURIComponent(a.ref)}`}>Simuler cet investissement</Bouton>
       <a className="btn line full" href="#criteres" onClick={(e) => { e.preventDefault(); onChoisir(a.ref); document.getElementById("criteres").scrollIntoView({ behavior: "smooth" }); }}>Demander le dossier</a>
+      </div>
     </article>
   );
 }
@@ -51,6 +57,7 @@ export default function Investisseurs() {
           {ACTIFS.length ? ACTIFS.map((a) => <Actif key={a.ref} a={a} onChoisir={up("ref")} />) : (
             <div className="card"><h3>Aucun actif publié à ce jour</h3><p className="soft">Les actifs sont d'abord proposés aux investisseurs dont les critères correspondent. Nous n'affichons ici que des biens réellement sous mandat.</p></div>
           )}
+          <div className="card"><h3>Testez vos hypothèses</h3><p className="soft" style={{ marginBottom: 14 }}>Rendement après frais et charges, effet du crédit, rentabilité à 5, 10 et 15 ans.</p><Bouton to="/simulateur">Ouvrir le simulateur</Bouton></div>
           <div className="card"><h3>Ce que contient chaque dossier</h3>
             <ul className="todo"><li><strong>Le bail, lu et résumé</strong><span className="soft">Échéances, indexation, charges, travaux à la charge de chacun.</span></li><li><strong>Le rendement après charges</strong><span className="soft">Calculé sur les montants réels, non sur le loyer affiché seul.</span></li><li><strong>La position du locataire</strong><span className="soft">Historique de paiement et situation au regard de son droit de préférence.</span></li></ul>
           </div>

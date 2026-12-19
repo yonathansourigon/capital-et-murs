@@ -12,6 +12,8 @@ import { ASSETS, COMMUNES, BAIL, COVENANT } from "../lib/referentiel";
 import { arrondi, fmtBps, fmtE, fmtNum, fmtPct } from "../lib/format";
 import { usePageMeta } from "../lib/seo";
 import { Bouton, Field, Hero, Lignes } from "../components/ui";
+import Notes from "../components/Notes";
+import { noterBien } from "../lib/notation";
 import LeadForm from "../components/LeadForm";
 import { useState } from "react";
 
@@ -45,14 +47,14 @@ export default function Bilan() {
           <section className="value">
             <div className="sub">Valeur estimée</div>
             <div className="big num"><span className="nw">{fmtE(arrondi(r.low))}</span> à <span className="nw">{fmtE(arrondi(r.high))}</span></div>
-            <div className="sub">Valeur centrale {fmtE(r.central)}{revenu && <> · rendement brut {fmtPct(r.rendementImplicite, 1)}</>}</div>
+            <div className="sub">Fourchette de ± {Math.round((r.marge ?? 0.1) * 100)} % · valeur centrale {fmtE(r.central)}{revenu && <> · rendement brut {fmtPct(r.rendementImplicite, 1)}</>}</div>
             <a className="btn gold noprint mobile" style={{ marginTop: 16 }} href="#avis" onClick={(e) => { e.preventDefault(); document.getElementById("avis").scrollIntoView({ behavior: "smooth" }); }}>Faire confirmer ce prix</a>
           </section>
 
           {revenu && <section className="card">
             <h3>Comment cette valeur est construite</h3>
             <Lignes rows={[["Taux de référence du secteur", fmtPct(r.tauxBase)], ...r.adj.map((x) => [x.label.charAt(0).toUpperCase() + x.label.slice(1), fmtBps(x.bps)]), ["Taux retenu", fmtPct(r.tauxAjuste), "total"]]} />
-            <p className="small soft" style={{ marginTop: 10 }}>100 pb = 1 point de taux. Un taux plus bas augmente la valeur. {r.wDvf > 0 ? `Corroboré par ${r.dvf.echantillon.retenu} ventes réelles de locaux professionnels dans la commune (source DGFiP, ${r.dvf.periode}).` : "Les ventes réelles de la commune n'ont pas pu être consultées : l'estimation repose sur le rendement et nos références de marché."}</p>
+            <p className="small soft" style={{ marginTop: 10 }}>100 pb = 1 point de taux. Un taux plus bas augmente la valeur. {r.wDvf > 0 ? `Corroboré par ${r.dvf.echantillon.retenu} ventes réelles de locaux professionnels${r.dvf.bande ? " de surface comparable" : ""} dans la commune (source DGFiP, ${r.dvf.periode}).` : r.dvfEcartee ? "Les ventes publiques de la commune mélangent des locaux trop différents du vôtre : elles n'ont pas été retenues." : "Les ventes réelles de la commune n'ont pas pu être consultées : l'estimation repose sur le rendement et nos références de marché."}</p>
           </section>}
 
           {loyer && <section className="card">
@@ -76,6 +78,12 @@ export default function Bilan() {
               <div className="row noprint" style={{ marginTop: 14 }}><Bouton to="/fiscalite" kind="line">Comparer les régimes</Bouton>{revenu && <Bouton to="/arbitrage" kind="line">Conserver ou vendre ?</Bouton>}</div>
             </> : <p className="soft">Indiquez votre prix d'acquisition pour calculer l'imposition et votre produit net. <Link to="/estimer">Compléter le dossier</Link></p>}
           </section>
+
+          {revenu && <section className="card">
+            <h3>Le regard d'un investisseur</h3>
+            <p className="soft" style={{ marginBottom: 14 }}>Les critères qu'un acquéreur examinera en premier, notés à partir de vos réponses.</p>
+            <Notes notation={noterBien(b)} />
+          </section>}
 
           <section className="card">
             <h3>À régler avant de présenter l'actif</h3>

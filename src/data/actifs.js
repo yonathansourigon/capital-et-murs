@@ -15,7 +15,10 @@
      chargesBailleur: 1400,             // charges annuelles non récupérables
      locataire: "Enseigne nationale",   // sans nom
      bailEcheance: "2031-06",           // prochaine échéance
-     note: "Bail 3/6/9 renouvelé en 2025",
+     note: "Bail 3/6/9 renouvelé en 2025.",
+     // Facultatif : sert à la notation affichée (clés de referentiel.js)
+     emplacement: "n1bis", etat: "bon", vetuste: "standard", dpe: "C", risques: "aucun",
+     covenant: "national", bail: "classique", bailFerme: 4.5,
    }
    ========================================================================== */
 

@@ -23,6 +23,17 @@ rendement, niveau du loyer, droit de préférence du locataire, produit net.
 Le parcours est prérempli et la référence `A123` revient dans l'alerte. Tous les
 paramètres sont facultatifs. Ne jamais y mettre de nom ni d'adresse.
 
+## Caler l'estimation
+
+Copier `outils/references-modele.csv` en `prive/references.csv` (dossier jamais
+envoyé sur GitHub), y saisir vos ventes et loyers réels, puis `npm run calage`.
+L'outil affiche les écarts et suggère les taux et l'effet de surface à régler dans
+`src/lib/config.js` et `src/lib/referentiel.js`. L'effet de surface actuel est
+**provisoire**. Actualiser aussi `src/data/marche.js` chaque trimestre.
+
+Après modification de `worker/dvf-commercial-worker.js`, redéployer le Worker
+Cloudflare `capitaletmurs-dvf`.
+
 ## Publier un actif
 
 Ajouter une fiche dans `src/data/actifs.js` (modèle en tête de fichier), uniquement

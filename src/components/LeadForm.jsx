@@ -5,7 +5,7 @@
    ========================================================================== */
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { captureLead, emailValide } from "../lib/lead";
+import { captureLead, emailValide, lireRef, memoriserRef } from "../lib/lead";
 import { IDENTITE } from "../lib/identite";
 import { Field } from "./ui";
 
@@ -13,6 +13,7 @@ const PREVIEW = import.meta.env?.VITE_PREVIEW === "1";
 
 export default function LeadForm({ type, payload = {}, bouton, succes, children, valide = true, aide }) {
   const [f, setF] = useState({ nom: "", email: "", tel: "", site: "" });
+  const [ref, setRef] = useState(lireRef);
   const [etat, setEtat] = useState("saisie"); // saisie | envoi | ok | echec | email | apercu
   const up = (k) => (e) => { setF((s) => ({ ...s, [k]: e.target.value })); if (etat !== "saisie") setEtat("saisie"); };
 
@@ -20,6 +21,7 @@ export default function LeadForm({ type, payload = {}, bouton, succes, children,
     e.preventDefault();
     if (!emailValide(f.email)) return setEtat("email");
     if (PREVIEW) return setEtat("apercu");
+    memoriserRef(ref);
     setEtat("envoi");
     setEtat((await captureLead({ type, ...f, payload })) ? "ok" : "echec");
   };
@@ -34,6 +36,7 @@ export default function LeadForm({ type, payload = {}, bouton, succes, children,
         <Field label="Adresse e-mail"><input type="email" value={f.email} onChange={up("email")} autoComplete="email" /></Field>
         <Field label="Téléphone (facultatif)"><input type="tel" value={f.tel} onChange={up("tel")} autoComplete="tel" /></Field>
       </div>
+      {(type === "bilan" || type === "cedant") && <Field label="Référence de notre courrier (facultatif)"><input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Ex. : A001" autoComplete="off" /></Field>}
       <div className="trap" aria-hidden="true"><label>Ne pas remplir<input tabIndex={-1} autoComplete="off" value={f.site} onChange={up("site")} /></label></div>
       <button className="btn gold full" disabled={etat === "envoi" || !valide}>{etat === "envoi" ? "Envoi en cours…" : bouton}</button>
       <div role="alert" style={{ marginTop: 12 }}>

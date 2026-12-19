@@ -11,6 +11,7 @@
      annees  : nombre d'années à remonter (défaut 4, max 6)
      lat,lon : point central (optionnel) pour un filtrage par rayon
      dist    : rayon en mètres autour de lat/lon (optionnel)
+     smin,smax : surfaces retenues en m² (optionnel) ; ignorées si moins de 5 ventes
      drift   : dérive annuelle du marché pour actualisation (ex. -0.03), défaut 0
 
    ⚠️ Plan Workers gratuit : limite de temps CPU. Le pré-filtrage par sous-chaîne
@@ -22,9 +23,9 @@ const TYPE_COMMERCIAL = "Local industriel. commercial ou assimilé";
 const BASE = "https://files.data.gouv.fr/geo-dvf/latest/csv";
 
 const CFG = {
-  anneesDefaut: 4,
+  anneesDefaut: 5,
   anneesMax: 6,
-  derniereAnnee: 2025,      // dernier millésime complet disponible
+  derniereAnnee: 2026,      // millésime en cours : ignoré s'il n'est pas publié
   minSurface: 15,           // m² plancher pour retenir une mutation
   minValeur: 20000,         // € plancher
   prixMin: 200,             // garde-fou €/m²
@@ -52,6 +53,7 @@ export default {
     const lat = num(url.searchParams.get("lat"));
     const lon = num(url.searchParams.get("lon"));
     const dist = num(url.searchParams.get("dist"));
+    const smin = num(url.searchParams.get("smin")), smax = num(url.searchParams.get("smax"));
     const drift = num(url.searchParams.get("drift")) || 0;
 
     // Cache (clé = URL normalisée)
@@ -74,8 +76,9 @@ export default {
     }
 
     // Calcule les prix/m², applique rayon, dérive temporelle et garde-fous
-    const comps = [];
+    const tous = [];
     for (const m of mutations.values()) {
+      if (m.mixte) continue; // le prix inclut un logement : inutilisable
       if (m.surface < CFG.minSurface || m.valeur < CFG.minValeur) continue;
       if (lat != null && lon != null && dist != null && m.lat != null && m.lon != null) {
         if (haversine(lat, lon, m.lat, m.lon) > dist) continue;
@@ -85,8 +88,13 @@ export default {
       const ecartAns = CFG.derniereAnnee + 1 - m.annee;
       if (drift) prixM2 *= Math.pow(1 + drift, ecartAns);
       if (prixM2 < CFG.prixMin || prixM2 > CFG.prixMax) continue;
-      comps.push({ date: m.date, commune: m.commune, surface: Math.round(m.surface), valeur: Math.round(m.valeur), prixM2: Math.round(prixM2) });
+      tous.push({ date: m.date, commune: m.commune, surface: Math.round(m.surface), valeur: Math.round(m.valeur), prixM2: Math.round(prixM2) });
     }
+
+    // Surfaces comparables si l'échantillon suffit, sinon toute la commune
+    const proches = smin != null && smax != null ? tous.filter((c) => c.surface >= smin && c.surface <= smax) : [];
+    const bande = proches.length >= 5;
+    const comps = bande ? proches : tous;
 
     const brut = comps.length;
     // Trim P5–P95 pour neutraliser les mutations mixtes résiduelles et aberrations
@@ -104,6 +112,7 @@ export default {
       echantillon: { brut, retenu },
       prixM2: stats,           // { median, q1, q3, min, max }
       confiance,
+      bande,
       comparables: comps.sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 12),
       avertissement:
         "Échantillon DVF commercial : surfaces fréquemment manquantes et mutations mixtes écartées. À utiliser comme corroboration de la valorisation au rendement, non comme valeur unique.",
@@ -131,6 +140,7 @@ async function fetchCommuneYear(insee, year, mutations) {
   const I = {
     id: idx("id_mutation"), date: idx("date_mutation"), nature: idx("nature_mutation"),
     valeur: idx("valeur_fonciere"), type: idx("type_local"), surface: idx("surface_reelle_bati"),
+    parcelle: idx("id_parcelle"), lot: idx("lot1_numero"), dispo: idx("numero_disposition"),
     commune: idx("code_commune"), lat: idx("latitude"), lon: idx("longitude"),
   };
   if (I.type < 0 || I.valeur < 0) return;
@@ -141,10 +151,12 @@ async function fetchCommuneYear(insee, year, mutations) {
     if (end < 0) end = text.length;
     const line = text.slice(pos, end);
     pos = end + 1;
-    // Pré-filtrage rapide : on ne parse que les lignes de locaux commerciaux
-    if (line.indexOf("Local industriel") === -1) continue;
+    // Pré-filtrage rapide : locaux commerciaux, et logements vendus dans la même mutation
+    const logement = line.indexOf("Appartement") !== -1 || line.indexOf("Maison") !== -1;
+    if (!logement && line.indexOf("Local industriel") === -1) continue;
     const f = parseCSVLine(line.replace(/\r$/, ""));
-    if (f[I.type] !== TYPE_COMMERCIAL) continue;
+    const estCommerce = f[I.type] === TYPE_COMMERCIAL;
+    if (!estCommerce && f[I.type] !== "Appartement" && f[I.type] !== "Maison") continue;
     if (I.nature >= 0 && f[I.nature] && f[I.nature] !== "Vente") continue;
 
     const id = f[I.id];
@@ -157,10 +169,15 @@ async function fetchCommuneYear(insee, year, mutations) {
       m = {
         valeur, surface: 0, date: f[I.date] || "", commune: f[I.commune] || insee,
         lat: I.lat >= 0 ? parseFloat(f[I.lat]) : null, lon: I.lon >= 0 ? parseFloat(f[I.lon]) : null,
-        annee: year,
+        annee: year, mixte: false, vus: new Set(),
       };
       mutations.set(id, m);
     }
+    if (!estCommerce) { m.mixte = true; continue; }
+    // Un même local est répété autant de fois que sa parcelle compte de natures de terrain
+    const cle = [f[I.dispo], f[I.parcelle], f[I.lot], f[I.surface]].join("|");
+    if (m.vus.has(cle)) continue;
+    m.vus.add(cle);
     if (isFinite(surface)) m.surface += surface; // somme des surfaces commerciales de la mutation
   }
 }

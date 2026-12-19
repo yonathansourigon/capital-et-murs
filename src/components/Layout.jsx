@@ -5,7 +5,7 @@ import { IDENTITE } from "../lib/identite";
 import { GTM_ID, chargerGtm, enregistrerConsentement, lireConsentement } from "../lib/tracking";
 import logo from "../assets/logo.png";
 
-const NAV = [["/estimer", "Estimer"], ["/deposer", "Confier un actif"], ["/investisseurs", "Investir"], ["/rendez-vous", "Rendez-vous"]];
+const NAV = [["/estimer", "Estimer"], ["/deposer", "Confier un actif"], ["/investisseurs", "Investir"], ["/simulateur", "Simuler"], ["/rendez-vous", "Rendez-vous"]];
 
 export function Header() {
   const { pathname } = useLocation();

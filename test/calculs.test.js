@@ -13,7 +13,7 @@ const proche = (a, b, t = 1) => assert.ok(Math.abs(a - b) <= t, `${a} ≠ ${b}`)
 
 test("estimation : 70 % rendement, 30 % comparaison, sans DVF", () => {
   const r = estimate(bien(), null);
-  proche(r.central, (24000 / 0.06) * 0.7 + 95 * 4200 * 0.3);
+  proche(r.central, (24000 / 0.06) * 0.7 + 95 * 4200 * Math.pow(0.95, -0.15) * 0.3);
   assert.equal(r.wDvf, 0);
 });
 test("DVF indisponible : null, jamais de données inventées", async () => assert.equal(await fetchDvf("35238"), null));
@@ -86,4 +86,58 @@ test("assistant : entrées bornées, commence par le visiteur", async () => {
   const m = nettoyer([{ role: "assistant", content: "Bonjour" }, { role: "user", content: "x".repeat(9000) }, { role: "system", content: "non" }]);
   assert.equal(m.length, 1); assert.equal(m[0].content.length, 2000);
   assert.equal((await assistant(post({ messages: [] }))).statusCode, 400);
+});
+
+// ---- Surface, DVF, notation, investissement ----
+import { effetSurface } from "../src/lib/estimation";
+import { capitalRestant, mensualite, simuler, tri } from "../src/lib/investissement";
+import { noterActif } from "../src/lib/notation";
+import worker from "../worker/dvf-commercial-worker";
+
+test("surface : le loyer au m² décroît, et vaut 1 à 100 m²", () => {
+  assert.equal(effetSurface("murs", 100), 1);
+  assert.ok(effetSurface("murs", 30) > 1.15 && effetSurface("murs", 600) < 0.8);
+  assert.equal(effetSurface("immeuble", 600), 1);
+});
+test("DVF : une médiane aberrante est écartée, une médiane proche compte", () => {
+  const d = (m) => ({ confiance: "elevee", prixM2: { median: m } });
+  const loin = estimate(bien({ surface: 100 }), d(1800)), pres = estimate(bien({ surface: 100 }), d(4000));
+  assert.equal(loin.wDvf, 0); assert.ok(loin.dvfEcartee); proche(loin.central, estimate(bien({ surface: 100 })).central);
+  proche(pres.wDvf, 0.8, 1e-9); assert.ok(pres.marge < loin.marge);
+});
+test("crédit : mensualité et capital restant connus", () => {
+  proche(mensualite(200000, 0.038, 15), 1459.4, 0.5); // 200 000 € à 3,8 % sur 15 ans
+  proche(capitalRestant(200000, 0.038, 15, 15), 0, 0.01); proche(capitalRestant(120000, 0, 10, 5), 60000, 0.01);
+  let c = 200000; const m = mensualite(200000, 0.038, 15); for (let i = 0; i < 60; i++) c = c * (1 + 0.038 / 12) - m;
+  proche(capitalRestant(200000, 0.038, 15, 5), c, 0.01);
+});
+test("TRI : cas exacts", () => {
+  proche(tri([-100, 10, 10, 110]), 0.1, 1e-9); proche(tri([-100, 0, 121]), 0.1, 1e-9); assert.equal(tri([-100, -5, -5]), null);
+});
+test("simulation : sans frais ni crédit ni indexation, le TRI égale le rendement net", () => {
+  const p = { prix: 100000, frais: 0, loyer: 7000, charges: 1000, vacance: 0, indexation: 0, apport: 100000, taux: 0.04, duree: 15 };
+  simuler(p).horizons.forEach((h) => { proche(h.triProjet, 0.06, 1e-6); proche(h.triPropres, 0.06, 1e-6); proche(h.revente, 100000, 0.01); });
+  const bon = simuler({ ...p, apport: 30000, taux: 0.03 }), mauvais = simuler({ ...p, apport: 30000, taux: 0.08 });
+  assert.ok(bon.horizons[1].triPropres > 0.06 && mauvais.horizons[1].triPropres < 0.06);
+});
+test("notation : bornée, et rendement non noté sans prix", () => {
+  const a = { type: "murs", emplacement: "n1", etat: "neuf", vetuste: "recent", risques: "pollution", covenant: "institutionnel", bail: "ferme_long", bailFerme: 9 };
+  assert.ok(!noterActif(a).notes.some((n) => n.cle === "rendement"));
+  noterActif({ ...a, prix: 100000, loyer: 20000 }).notes.forEach((n) => assert.ok(n.note >= 1 && n.note <= 5));
+  assert.ok(!noterActif({ type: "entrepot", emplacement: "n1" }).notes.some((n) => n.cle === "emplacement"));
+});
+test("Worker DVF : doublons, ventes mixtes et surfaces comparables", async () => {
+  const T = "Local industriel. commercial ou assimilé";
+  const tete = "id_mutation,date_mutation,numero_disposition,nature_mutation,valeur_fonciere,code_commune,id_parcelle,lot1_numero,type_local,surface_reelle_bati,longitude,latitude";
+  const l = (id, v, s, t = T, parc = "P1") => `${id},2024-05-02,000001,Vente,${v},35238,${parc},1,${t},${s},-1.67,48.11`;
+  const lignes = [l("A", 200000, 100), l("A", 200000, 100), l("B", 500000, 100), l("B", 500000, 70, "Appartement", "P2")];
+  for (let i = 0; i < 5; i++) lignes.push(l("C" + i, 300000, 100));
+  lignes.push(l("D", 900000, 900));
+  const csv = [tete, ...lignes].join("\n");
+  globalThis.caches = { default: { match: async () => null, put: async () => {} } };
+  const r = await avec(async (u) => String(u).includes("/2024/") ? new Response(csv) : new Response("", { status: 404 }),
+    async () => (await worker.fetch(new Request("https://x.dev/commercial?codes=35238&smin=50&smax=200"))).json());
+  assert.equal(r.bande, true); assert.equal(r.echantillon.brut, 6); // A + 5 C ; B mixte et D trop grand écartés
+  assert.ok(r.comparables.some((c) => c.prixM2 === 2000), "doublon de A compté une seule fois");
+  assert.ok(!r.comparables.some((c) => c.valeur === 500000));
 });

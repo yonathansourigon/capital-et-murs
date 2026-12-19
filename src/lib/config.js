@@ -26,6 +26,22 @@ export const VALUATION = {
   dureeFermeCourteBps: 0.005,   // bail ferme < 3 ans
 };
 
+/* Effet de la surface sur le loyer et le prix au m² : (surface / ref) ^ exposant.
+   PROVISOIRE : ordre de grandeur à caler sur vos références réelles
+   (voir README, « Caler l'estimation »). 0 = aucun effet. */
+export const SURFACE = {
+  ref: 100, min: 20, max: 1500,
+  exposant: { murs: -0.15, immeuble: 0, bureaux: -0.05, activite: -0.08, entrepot: -0.08, foncier: 0 },
+};
+
+/* Cohérence DVF : la catégorie publique mélange boutiques, bureaux et ateliers.
+   Plus la médiane s'éloigne de la référence, moins elle pèse ; au-delà de
+   « nul » (écart logarithmique, 0,60 ≈ −45 % / +80 %), elle est écartée. */
+export const DVF_COHERENCE = { plein: 0.20, nul: 0.60 };
+
+/* Fourchette élargie selon l'incertitude */
+export const INCERTITUDE = { sansDvf: 0.02, loyerDecale: 0.03, vacant: 0.04, max: 0.18 };
+
 /* DVF — poids de la médiane DVF dans la comparaison, selon la confiance */
 export const DVF_W_CONF = { elevee: 0.80, moyenne: 0.50, faible: 0.20, nulle: 0 };
 
