@@ -7,7 +7,7 @@
    ========================================================================== */
 
 import { ASSETS, ETATS, EMPLACEMENT, EMPL_SENS, COVENANT, BAIL, VETUSTE, CHARGES, RISQUES } from "./referentiel";
-import { VALUATION, DVF_W_CONF, DVF_COHERENCE, INCERTITUDE, SURFACE } from "./config";
+import { VALUATION, DVF_W_CONF, DVF_COHERENCE, INCERTITUDE, PRIME_FINANCEMENT, SENSIBILITE_CREDIT, SURFACE } from "./config";
 import { clamp } from "./format";
 
 export const effetSurface = (asset, surface) =>
@@ -18,7 +18,7 @@ export const effetSurface = (asset, surface) =>
  * @param {object|null} dvf - résultat de fetchDvf (optionnel)
  * @returns {object} estimation
  */
-export function estimate(bien, dvf = null) {
+export function estimate(bien, dvf = null, credit = PRIME_FINANCEMENT.credit) {
   const a = ASSETS[bien.asset];
   const coef = ETATS[bien.etat]?.coef ?? 1;
 
@@ -38,6 +38,8 @@ export function estimate(bien, dvf = null) {
 
   const tauxBase = a.taux[bien.secteur];
   const adj = [];
+  const derive = (credit - SENSIBILITE_CREDIT.creditCalage) * SENSIBILITE_CREDIT.transmission;
+  if (Math.abs(derive) >= 0.00005) adj.push({ label: "évolution du taux de crédit", bps: derive });
   if (Math.abs(emplCapBps) >= 0.00005) adj.push({ label: empl.short + (sens < 1 ? " (effet amorti)" : ""), bps: emplCapBps });
 
   if (bien.occupe) {
@@ -59,6 +61,13 @@ export function estimate(bien, dvf = null) {
   let tauxAjuste = tauxBase + adj.reduce((s, x) => s + x.bps, 0);
   tauxAjuste = clamp(tauxAjuste, tauxBase * VALUATION.tauxFloorRatio, tauxBase * VALUATION.tauxCeilRatio);
   tauxAjuste = clamp(tauxAjuste, VALUATION.tauxAbsMin, VALUATION.tauxAbsMax);
+
+  /* ---- Plancher : le rendement couvre le financement et la prime exigée ---- */
+  const plancher = credit + PRIME_FINANCEMENT.central;
+  if (tauxAjuste < plancher) {
+    adj.push({ label: "plancher lié au taux de crédit", bps: plancher - tauxAjuste });
+    tauxAjuste = plancher;
+  }
 
   /* ---- Loyers et méthodes ---- */
   const surf = effetSurface(bien.asset, bien.surface);
@@ -84,13 +93,16 @@ export function estimate(bien, dvf = null) {
   const valComp = compTheo * (1 - wDvf) + compDvf * wDvf;
 
   const wRev = bien.occupe ? VALUATION.wRevLoue : VALUATION.wRevVacant;
-  const central = valRevenu * wRev + valComp * (1 - wRev);
+  let central = valRevenu * wRev + valComp * (1 - wRev);
+  // Loué : la comparaison au m² ne peut pas faire passer le rendement sous le plancher
+  if (bien.occupe) central = Math.min(central, loyerRetenu / plancher);
   const decale = bien.occupe && loyerMarche > 0 && Math.abs(loyerRetenu / loyerMarche - 1) > 0.15;
   const f = Math.min(INCERTITUDE.max, VALUATION.fourchette + (wDvf < 0.2 ? INCERTITUDE.sansDvf : 0) + (decale ? INCERTITUDE.loyerDecale : 0) + (bien.occupe ? 0 : INCERTITUDE.vacant));
 
   return {
     mode: "income",
-    central, low: central * (1 - f), high: central * (1 + f),
+    central, low: central * (1 - f), high: bien.occupe ? Math.min(central * (1 + f), loyerRetenu / (credit + PRIME_FINANCEMENT.minimum)) : central * (1 + f),
+    plancher, prime: central > 0 ? loyerRetenu / central - credit : 0,
     valRevenu, valComp, compTheo, compDvf, wDvf, dvfEcartee: !!mediane && coherence === 0, marge: f,
     loyerRetenu, loyerMarche, loyerM2, prixTheo,
     tauxBase, tauxAjuste, adj,

@@ -7,6 +7,9 @@
 import { Link } from "react-router-dom";
 import { useDossier } from "../store/dossier";
 import { analyseLoyer, droitPreference, pointsVigilance } from "../lib/cession";
+import { PRIME_FINANCEMENT } from "../lib/config";
+import { estimate } from "../lib/estimation";
+import { MARCHE } from "../data/marche";
 import { produitNet } from "../lib/fiscalite";
 import { ASSETS, COMMUNES, BAIL, COVENANT } from "../lib/referentiel";
 import { arrondi, fmtBps, fmtE, fmtNum, fmtPct } from "../lib/format";
@@ -17,6 +20,7 @@ import { noterBien } from "../lib/notation";
 import LeadForm from "../components/LeadForm";
 import { useState } from "react";
 
+const pts = (x, d = 1) => (x * 100).toFixed(d).replace(".", ",") + " points";
 const REGIME = { particulier: "détention directe ou SCI à l'IR", is: "société à l'IS, après distribution", exploitant: "actif d'exploitation" };
 
 export default function Bilan() {
@@ -53,8 +57,14 @@ export default function Bilan() {
 
           {revenu && <section className="card">
             <h3>Comment cette valeur est construite</h3>
-            <Lignes rows={[["Taux de référence du secteur", fmtPct(r.tauxBase)], ...r.adj.map((x) => [x.label.charAt(0).toUpperCase() + x.label.slice(1), fmtBps(x.bps)]), ["Taux retenu", fmtPct(r.tauxAjuste), "total"]]} />
-            <p className="small soft" style={{ marginTop: 10 }}>100 pb = 1 point de taux. Un taux plus bas augmente la valeur. {r.wDvf > 0 ? `Corroboré par ${r.dvf.echantillon.retenu} ventes réelles de locaux professionnels${r.dvf.bande ? " de surface comparable" : ""} dans la commune (source DGFiP, ${r.dvf.periode}).` : r.dvfEcartee ? "Les ventes publiques de la commune mélangent des locaux trop différents du vôtre : elles n'ont pas été retenues." : "Les ventes réelles de la commune n'ont pas pu être consultées : l'estimation repose sur le rendement et nos références de marché."}</p>
+            <Lignes rows={[["Taux de référence du secteur", fmtPct(r.tauxBase)], ...r.adj.map((x) => [x.label.charAt(0).toUpperCase() + x.label.slice(1), fmtBps(x.bps)]), ["Taux retenu", fmtPct(r.tauxAjuste), "total"], b.occupe && ["Écart avec le crédit (" + fmtPct(PRIME_FINANCEMENT.credit, 1) + ")", "+" + pts(r.prime)]]} />
+            <p className="small soft" style={{ marginTop: 10 }}>100 pb = 1 point de taux. Un taux plus bas augmente la valeur. {b.occupe && `Un investisseur attend un rendement supérieur d'au moins 2 à 2,5 points au taux de son crédit : l'estimation respecte toujours cet écart.`} {r.wDvf > 0 ? `Corroboré par ${r.dvf.echantillon.retenu} ventes réelles de locaux professionnels${r.dvf.bande ? " de surface comparable" : ""} dans la commune (source DGFiP, ${r.dvf.periode}).` : r.dvfEcartee ? "Les ventes publiques de la commune mélangent des locaux trop différents du vôtre : elles n'ont pas été retenues." : "Les ventes réelles de la commune n'ont pas pu être consultées : l'estimation repose sur le rendement et nos références de marché."}</p>
+          </section>}
+
+          {revenu && <section className="card">
+            <h3>Si les taux de crédit évoluent</h3>
+            <Lignes rows={[[-0.01, "Crédit en baisse d'un point"], [0, "Crédit actuel"], [0.01, "Crédit en hausse d'un point"]].map(([d, l]) => [`${l} (${fmtPct(PRIME_FINANCEMENT.credit + d, 1)})`, fmtE(Math.round(estimate(b, r.dvf, PRIME_FINANCEMENT.credit + d).central / 1000) * 1000)])} />
+            <p className="small soft" style={{ marginTop: 10 }}>Valeur centrale, toutes choses égales par ailleurs. Cette estimation vaut pour les taux de crédit actuels ({MARCHE.credit.source}) : elle est à refaire s'ils bougent. Simulation fondée sur une répercussion partielle du crédit sur les prix.</p>
           </section>}
 
           {loyer && <section className="card">

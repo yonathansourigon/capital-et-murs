@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { MARCHE } from "../data/marche";
+import { PRIME_FINANCEMENT } from "../lib/config";
 import { simuler } from "../lib/investissement";
 import { fmtE, fmtNum, fmtPct } from "../lib/format";
 import { usePageMeta } from "../lib/seo";
@@ -61,7 +62,8 @@ export default function Simulateur() {
 
             <section className="card">
               <h3>Du rendement affiché au rendement réel</h3>
-              <Lignes rows={[["Rendement affiché (loyer ÷ prix)", fmtPct(r.brut, 1)], ["Rendement net, frais et charges compris", fmtPct(r.netActe, 1), "total"], ["Coût total de l'acquisition", fmtE(r.cout)], ["Apport", fmtE(r.apport)], r.emprunt > 0 && ["Emprunt", fmtE(r.emprunt)]]} />
+              <Lignes rows={[["Rendement affiché (loyer ÷ prix)", fmtPct(r.brut, 1)], ["Rendement net, frais et charges compris", fmtPct(r.netActe, 1), "total"], r.emprunt > 0 && ["Écart entre rendement affiché et crédit", (r.prime >= 0 ? "+" : "−") + Math.abs(r.prime * 100).toFixed(1).replace(".", ",") + " pt"], ["Coût total de l'acquisition", fmtE(r.cout)], ["Apport", fmtE(r.apport)], r.emprunt > 0 && ["Emprunt", fmtE(r.emprunt)]]} />
+              {r.emprunt > 0 && <p className={"note" + (r.prime < PRIME_FINANCEMENT.minimum ? " warn" : "")} style={{ marginTop: 12 }}>{r.prime < PRIME_FINANCEMENT.minimum ? `Écart insuffisant : visez au moins 2 à 2,5 points au-dessus du crédit. À ce loyer, le prix devrait descendre sous ${fmtE(Math.floor(f.loyer / (pos(f.taux) / 100 + PRIME_FINANCEMENT.minimum) / 1000) * 1000)}.` : r.prime < PRIME_FINANCEMENT.central ? "Écart acceptable, dans la fourchette basse de 2 à 2,5 points attendue au-dessus du crédit." : "Écart satisfaisant : le rendement dépasse le crédit d'au moins 2,5 points."}</p>}
             </section>
 
             {r.emprunt > 0 && <section className="card">

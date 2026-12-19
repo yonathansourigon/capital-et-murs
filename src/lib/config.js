@@ -4,11 +4,25 @@
    ARBITRAGE_CONFIG = sortie de la console de calibration (profil RDE).
    ========================================================================== */
 
+import { MARCHE } from "../data/marche";
+
+/* RÈGLE : le rendement d'un actif doit dépasser le taux de financement.
+   Valeur centrale : au moins crédit + 2,5 points. Haut de fourchette : au moins
+   crédit + 2 points. Le taux de crédit vient de src/data/marche.js : l'actualiser
+   déplace automatiquement le plancher. Rendement = loyer HT HC / prix hors honoraires. */
+export const PRIME_FINANCEMENT = { credit: MARCHE.credit.v, central: 0.025, minimum: 0.02 };
+
+/* Les estimations suivent le crédit. Les taux du référentiel ont été calés avec un
+   crédit à creditCalage : toute variation depuis est répercutée pour la part
+   `transmission` (les prix réagissent moins que le crédit ; 0,5 = hypothèse à ajuster).
+   Après un nouveau calage du référentiel, remettre creditCalage au taux du jour. */
+export const SENSIBILITE_CREDIT = { creditCalage: 0.038, transmission: 0.5 };
+
 /* Arbitrage — profil RDE recommandé (issu de l'audit + console de calibration) */
 export const ARBITRAGE_CONFIG = {
   weights: { pv: 0.18, fisc: 0.20, obso: 0.20, fin: 0.24, bail: 0.12, mkt: 0.06 },
   thresholds: { conserver: 40, arbitrer: 64 },
-  params: { coutDette: 0.05, vacanceAbattementRoe: 0.50, gainCap: 80 },
+  params: { coutDette: MARCHE.credit.v, vacanceAbattementRoe: 0.50, gainCap: 80 },
 };
 
 /* Valorisation — bornes et pondérations du moteur d'estimation */

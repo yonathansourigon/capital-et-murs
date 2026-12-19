@@ -44,7 +44,7 @@ export function simuler(p) {
   };
   return {
     cout, apport, emprunt, annuite, revenuNet: net(1), tauxSortie: sortie,
-    brut: p.loyer / p.prix, netActe: net(1) / cout,
+    prime: p.loyer / p.prix - p.taux, brut: p.loyer / p.prix, netActe: net(1) / cout,
     tresorerie: net(1) - annuite, couverture: annuite > 0 ? net(1) / annuite : null,
     horizons: [5, 10, 15].map(horizon),
   };

@@ -4,7 +4,8 @@ import { estimate } from "../src/lib/estimation";
 import { calcIR, calcIS, produitNet, abattementsIR } from "../src/lib/fiscalite";
 import { analyseLoyer, droitPreference, pointsVigilance } from "../src/lib/cession";
 import { fetchDvf } from "../src/lib/dvf";
-import { ASSETS, BAIL, CESSION, DEFAULT_BIEN, DEFAULT_SITUATION } from "../src/lib/referentiel";
+import { ASSETS, BAIL, CESSION, COVENANT, DEFAULT_BIEN, DEFAULT_SITUATION, EMPLACEMENT, SECTEURS } from "../src/lib/referentiel";
+import { PRIME_FINANCEMENT } from "../src/lib/config";
 import { handler as lead, telE164 } from "../netlify/functions/lead";
 import { handler as assistant, nettoyer } from "../netlify/functions/assistant";
 
@@ -152,4 +153,30 @@ test("calage : annonces et ventes rennaises, écart moyen sous 10 %", () => {
   ].map(([b, p]) => estimate(bien(b)).central / p - 1);
   console.log("ecarts", refs.map((x) => Math.round(x * 100) + " %").join(" "));
   assert.ok(Math.abs(refs.reduce((a, b) => a + b) / refs.length) < 0.10); refs.forEach((e) => assert.ok(Math.abs(e) < 0.25));
+});
+
+test("règle : rendement toujours supérieur au crédit de 2,5 points (2 en haut de fourchette)", () => {
+  const C = PRIME_FINANCEMENT.credit; let n = 0, plancher = 0;
+  for (const asset of Object.keys(ASSETS).filter((k) => ASSETS[k].income)) for (const secteur of Object.keys(SECTEURS)) for (const emplacement of Object.keys(EMPLACEMENT))
+    for (const covenant of Object.keys(COVENANT)) for (const bail of Object.keys(BAIL)) for (const bailFerme of [0, 4, 12]) for (const surface of [20, 100, 900]) for (const loyerHTHC of [4000, 30000, 200000])
+      for (const dvf of [null, { confiance: "elevee", prixM2: { median: 6000 } }]) {
+        const r = estimate(bien({ asset, secteur, emplacement, covenant, bail, bailFerme, surface, loyerHTHC, charges: "net", vetuste: "recent", etat: "neuf" }), dvf);
+        assert.ok(loyerHTHC / r.central >= C + 0.025 - 1e-9 && loyerHTHC / r.high >= C + 0.02 - 1e-9 && r.tauxAjuste >= C + 0.025 - 1e-9 && r.low < r.central && r.central <= r.high);
+        n++; if (r.adj.some((x) => x.label.startsWith("plancher"))) plancher++;
+      }
+  console.log("combinaisons", n, "plancher actif", plancher);
+});
+
+test("les estimations suivent le taux de crédit, sans jamais passer sous l'écart exigé", () => {
+  for (const occupe of [true, false]) for (const secteur of Object.keys(SECTEURS)) for (const emplacement of Object.keys(EMPLACEMENT)) {
+    const b = bien({ asset: "murs", occupe, secteur, emplacement, surface: 80, loyerHTHC: 20000 });
+    const v = [0.02, 0.028, 0.038, 0.048, 0.058].map((c) => {
+      const r = estimate(b, null, c);
+      assert.ok(r.tauxAjuste >= c + 0.025 - 1e-9);
+      if (occupe) assert.ok(20000 / r.central >= c + 0.025 - 1e-9);
+      return r.central;
+    });
+    for (let i = 1; i < v.length; i++) assert.ok(v[i] < v[i - 1]);
+    assert.equal(estimate(b).central, v[2]);
+  }
 });

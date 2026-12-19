@@ -3,7 +3,7 @@
    Chaque note se déduit des seules données saisies ; un critère sans donnée
    pertinente n'est pas noté plutôt que supposé.
    ========================================================================== */
-import { MARCHE } from "../data/marche";
+import { PRIME_FINANCEMENT } from "./config";
 import { ASSETS, BAIL, COVENANT, EMPLACEMENT, EMPL_SENS, ETATS, VETUSTE } from "./referentiel";
 import { clamp, fmtPct } from "./format";
 
@@ -25,8 +25,9 @@ const duree = (a) => (a >= 6 ? 5 : a >= 3 ? 4 : a >= 1.5 ? 2.5 : 1.5);
 export function noterActif(a) {
   const notes = [];
   if (+a.prix > 0 && +a.loyer > 0) {
-    const net = (a.loyer - (+a.chargesBailleur || 0)) / a.prix, prime = net - MARCHE.oat.v;
-    notes.push({ cle: "rendement", label: "Rendement", note: demi(1.5 + prime * 100), raison: `${fmtPct(net, 1)} après charges, soit ${prime >= 0 ? "+" : "−"}${Math.abs(prime * 100).toFixed(1).replace(".", ",")} point par rapport à l'emprunt d'État à 10 ans.` });
+    const brut = a.loyer / a.prix, prime = (brut - PRIME_FINANCEMENT.credit) * 100;
+    // 2,5 points au-dessus du crédit = 3/5 ; chaque point d'écart vaut une note
+    notes.push({ cle: "rendement", label: "Rendement", note: demi(0.5 + prime), raison: `${fmtPct(brut, 1)} brut, soit ${prime >= 0 ? "+" : "−"}${Math.abs(prime).toFixed(1).replace(".", ",")} point(s) par rapport au taux de crédit (${fmtPct(PRIME_FINANCEMENT.credit, 1)}).` });
   }
   if ((EMPL_SENS[a.type] ?? 0) >= 0.45 && N.emplacement[a.emplacement]) notes.push({ cle: "emplacement", label: "Emplacement", note: N.emplacement[a.emplacement], raison: EMPLACEMENT[a.emplacement].label + "." });
   if (ASSETS[a.type]?.income) {
