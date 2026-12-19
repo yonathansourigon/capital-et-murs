@@ -4,7 +4,8 @@
 # ============================================================================
 
 [build]
-  command = "npm run build && node prerender.js"
+  # Le cache de Netlify garde parfois node_modules sans Chrome : on le réinstalle si besoin
+  command = "npm run build && npx puppeteer browsers install chrome && node prerender.js"
   publish = "dist"
   functions = "netlify/functions"
 
