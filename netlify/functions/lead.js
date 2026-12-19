@@ -9,7 +9,7 @@
    NOTIFY_EMAIL (destinataire de l'alerte), SENDER_EMAIL (expéditeur validé Brevo).
    ========================================================================== */
 
-const TYPES = { cedant: "Actif confié", bilan: "Bilan de cession", investisseur: "Investisseur", rdv: "Rendez-vous" };
+const TYPES = { cedant: "Propriétaire vendeur", bilan: "Bilan de vente", investisseur: "Acheteur", rdv: "Rendez-vous" };
 const rep = (statusCode, body) => ({ statusCode, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const txt = (v, n = 300) => String(v ?? "").replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, n);
 const html = (v) => txt(v, 2000).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

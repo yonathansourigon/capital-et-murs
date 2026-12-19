@@ -87,7 +87,7 @@ export default function Simulateur() {
               <div className="barres">{compare.map(([l, v, soi]) => <div key={l} className={soi ? "soi" : ""}><div className="notes-l"><span>{l}</span><span className="num">{fmtPct(v, 1)}</span></div><div className="jauge" aria-hidden="true"><i style={{ width: `${Math.max(0, v / max) * 100}%` }} /></div></div>)}</div>
               <p className="small soft" style={{ marginTop: 14 }}>Comparaison indicative : les fiscalités, les risques et la liquidité diffèrent. {MARCHE.scpi.reserve} Repères au {MARCHE.releve}. Sources : {["scpi", "oat", "livretA", "ilc", "credit"].map((k, i) => <span key={k}>{i ? ", " : ""}<a href={MARCHE[k].url} target="_blank" rel="noreferrer">{MARCHE[k].source.split(",")[0]}</a></span>)}.</p>
             </section>
-            <div className="card"><h3>Vous cherchez un actif de ce type ?</h3><p className="soft" style={{ marginBottom: 14 }}>Enregistrez vos critères : vous serez informé avant toute diffusion publique.</p><Bouton to="/investisseurs" kind="gold">Enregistrer mes critères</Bouton></div>
+            <div className="card"><h3>Vous cherchez un local de ce type ?</h3><p className="soft" style={{ marginBottom: 14 }}>Enregistrez vos critères : vous serez informé avant toute diffusion publique.</p><Bouton to="/investisseurs" kind="gold">Enregistrer mes critères</Bouton></div>
             <p className="small soft">Simulation avant impôt, fondée sur vos hypothèses. Elle ne constitue ni une promesse de rendement ni un conseil en investissement.</p>
           </div>
         )}

@@ -4,13 +4,14 @@ import { ACTIFS } from "../data/actifs";
 import { ASSETS, SECTEURS } from "../lib/referentiel";
 import { fmtE, fmtNum, fmtPct } from "../lib/format";
 import { usePageMeta } from "../lib/seo";
-import { Bouton, Choix, Field, Hero, Lignes } from "../components/ui";
+import { Bouton, Choix, Field, Hero, Lignes, Nombre } from "../components/ui";
 import LeadForm from "../components/LeadForm";
 import Notes from "../components/Notes";
 import { noterActif } from "../lib/notation";
 
 const FINANCEMENT = { etude: "À étudier", banque: "Accord de principe de la banque", comptant: "Fonds propres disponibles" };
-const ACHETEUR = { particulier: "En nom propre", sci: "SCI", societe: "Société", fonciere: "Foncière ou marchand de biens" };
+const PROJET = { investir: "Pour investir (murs loués)", exercer: "Pour y exercer mon activité (local libre)" };
+const ACHETEUR = { particulier: "Votre nom propre", sci: "SCI", societe: "Société", fonciere: "Foncière ou marchand de biens" };
 
 function Actif({ a, onChoisir }) {
   const net = (a.loyer - (a.chargesBailleur || 0)) / a.prix, n = noterActif(a);
@@ -30,36 +31,41 @@ function Actif({ a, onChoisir }) {
 }
 
 export default function Investisseurs() {
-  usePageMeta("Investir dans des murs commerciaux à Rennes", "Enregistrez vos critères : murs commerciaux, bureaux et locaux d'activité loués à Rennes, présentés avant diffusion publique.", { path: "/investisseurs" });
-  const [r, setR] = useState({ type: "murs", budget: 500000, rendement: 6.5, secteur: "centre", financement: "etude", acheteur: "sci", ref: "" });
+  usePageMeta("Acheter des murs commerciaux à Rennes", "Murs loués pour investir ou local libre pour votre activité, à Rennes et dans sa métropole : décrivez votre recherche, vous êtes prévenu avant diffusion publique.", { path: "/investisseurs" });
+  const [r, setR] = useState({ projet: "investir", activite: "", surface: "", type: "murs", budget: 500000, rendement: 6.5, secteur: "centre", financement: "etude", acheteur: "sci", ref: "" });
+  const exercer = r.projet === "exercer";
   const [ok, setOk] = useState(false);
   const up = (k) => (v) => setR((s) => ({ ...s, [k]: v }));
   return (
     <>
-      <Hero titre="Investir dans des murs loués"><p>Indiquez ce que vous recherchez. Nous vous présentons les actifs correspondants avant toute diffusion publique, avec le bail, les charges réelles et le rendement après charges.</p></Hero>
+      <Hero titre="Acheter des murs commerciaux"><p>Pour investir, ou pour y installer votre activité. Décrivez votre recherche : vous êtes prévenu avant toute diffusion publique.</p></Hero>
       <div className="wrap body cols even">
         <div className="card" id="criteres">
-          <h3>Vos critères</h3>
-          <LeadForm type="investisseur" valide={ok} bouton={r.ref ? `Demander le dossier ${r.ref}` : "Recevoir les actifs correspondants"} succes="Vous serez contacté dès qu'un actif répond à vos critères."
-            payload={{ TYPOLOGIE: ASSETS[r.type].label, BUDGET: r.budget, RENDEMENT_CIBLE: r.rendement, SECTEUR: SECTEURS[r.secteur], FINANCEMENT: FINANCEMENT[r.financement], ACQUEREUR: ACHETEUR[r.acheteur], DOSSIER_DEMANDE: r.ref, CONFIDENTIALITE: ok ? "acceptée" : "" }}>
-            <Choix label="Classe d'actif" options={ASSETS} value={r.type} onChange={up("type")} />
+          <h3>Votre recherche</h3>
+          <LeadForm type="investisseur" valide={ok} bouton={r.ref ? `Demander le dossier ${r.ref}` : "Être prévenu en priorité"} succes="Nous vous contactons dès qu'un local correspond."
+            payload={{ PROJET: PROJET[r.projet], TYPOLOGIE: ASSETS[r.type].label, BUDGET: r.budget, ...(exercer ? { ACTIVITE: r.activite, SURFACE: r.surface } : { RENDEMENT_CIBLE: r.rendement }), SECTEUR: SECTEURS[r.secteur], FINANCEMENT: FINANCEMENT[r.financement], ACQUEREUR: ACHETEUR[r.acheteur], DOSSIER_DEMANDE: r.ref, CONFIDENTIALITE: ok ? "acceptée" : "" }}>
+            <Choix label="Vous achetez" options={PROJET} value={r.projet} onChange={up("projet")} />
+            <Choix label="Type de bien" options={ASSETS} value={r.type} onChange={up("type")} />
             <Field label={`Budget maximum : ${fmtE(r.budget)}`}><input type="range" min="100000" max="3000000" step="50000" value={r.budget} onChange={(e) => up("budget")(+e.target.value)} /></Field>
-            <Field label={`Rendement recherché : ${String(r.rendement).replace(".", ",")} %`}><input type="range" min="4" max="10" step="0.1" value={r.rendement} onChange={(e) => up("rendement")(+e.target.value)} /></Field>
+            {exercer ? <div className="pair">
+              <Field label="Votre activité"><input value={r.activite} onChange={(e) => up("activite")(e.target.value)} placeholder="Ex. : cabinet dentaire" autoComplete="off" /></Field>
+              <Nombre label="Surface souhaitée (m²)" value={r.surface} onChange={up("surface")} />
+            </div> : <Field label={`Rendement recherché : ${String(r.rendement).replace(".", ",")} %`}><input type="range" min="4" max="10" step="0.1" value={r.rendement} onChange={(e) => up("rendement")(+e.target.value)} /></Field>}
             <Choix label="Secteur" options={SECTEURS} value={r.secteur} onChange={up("secteur")} />
             <div className="pair">
               <Choix label="Financement" options={FINANCEMENT} value={r.financement} onChange={up("financement")} />
-              <Choix label="Vous achetez" options={ACHETEUR} value={r.acheteur} onChange={up("acheteur")} />
+              <Choix label="Au nom de" options={ACHETEUR} value={r.acheteur} onChange={up("acheteur")} />
             </div>
             <label className="check"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />Je m'engage à garder confidentielles les informations reçues et à ne contacter ni le locataire ni le propriétaire.</label>
           </LeadForm>
         </div>
         <div className="stack">
           {ACTIFS.length ? ACTIFS.map((a) => <Actif key={a.ref} a={a} onChoisir={up("ref")} />) : (
-            <div className="card"><h3>Aucun actif publié à ce jour</h3><p className="soft">Les actifs sont d'abord proposés aux investisseurs dont les critères correspondent. Nous n'affichons ici que des biens réellement sous mandat.</p></div>
+            <div className="card"><h3>Les locaux partent d'abord aux inscrits</h3><p className="soft">Nous les présentons en priorité aux acheteurs dont la recherche correspond. Seuls des biens réellement sous mandat seront affichés ici : il n'y en a pas en ce moment.</p></div>
           )}
-          <div className="card"><h3>Testez vos hypothèses</h3><p className="soft" style={{ marginBottom: 14 }}>Rendement après frais et charges, effet du crédit, rentabilité à 5, 10 et 15 ans.</p><Bouton to="/simulateur">Ouvrir le simulateur</Bouton></div>
+          {!exercer && <div className="card"><h3>Testez vos hypothèses</h3><p className="soft" style={{ marginBottom: 14 }}>Rendement après frais et charges, effet du crédit, rentabilité à 5, 10 et 15 ans.</p><Bouton to="/simulateur">Ouvrir le simulateur</Bouton></div>}
           <div className="card"><h3>Ce que contient chaque dossier</h3>
-            <ul className="todo"><li><strong>Le bail, lu et résumé</strong><span className="soft">Échéances, indexation, charges, travaux à la charge de chacun.</span></li><li><strong>Le rendement après charges</strong><span className="soft">Calculé sur les montants réels, non sur le loyer affiché seul.</span></li><li><strong>La position du locataire</strong><span className="soft">Historique de paiement et situation au regard de son droit de préférence.</span></li></ul>
+            {exercer ? <ul className="todo"><li><strong>Les activités autorisées</strong><span className="soft">Destination du local, règlement de copropriété et règles d'urbanisme.</span></li><li><strong>L'état réel du local</strong><span className="soft">Accessibilité, extraction, réseaux, diagnostics et travaux à prévoir.</span></li><li><strong>Le coût complet</strong><span className="soft">Prix, frais d'acte, honoraires, taxe foncière et charges.</span></li></ul> : <ul className="todo"><li><strong>Le bail, lu et résumé</strong><span className="soft">Échéances, indexation, charges, travaux à la charge de chacun.</span></li><li><strong>Le rendement après charges</strong><span className="soft">Calculé sur les montants réels, non sur le loyer affiché seul.</span></li><li><strong>La position du locataire</strong><span className="soft">Historique de paiement et situation au regard de son droit de préférence.</span></li></ul>}
           </div>
         </div>
       </div>

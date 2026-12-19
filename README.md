@@ -36,6 +36,12 @@ et fait évoluer toutes les estimations (`SENSIBILITE_CREDIT` dans `src/lib/conf
 Après modification de `worker/dvf-commercial-worker.js`, redéployer le Worker
 Cloudflare `capitaletmurs-dvf`.
 
+## Ajouter une vente réalisée
+
+Compléter `src/data/ventes.js` (ventes signées uniquement). À partir de trois ventes,
+la page « Ventes réalisées » entre automatiquement dans le menu : ajouter alors
+`/ventes` à `public/sitemap.xml`.
+
 ## Publier un actif
 
 Ajouter une fiche dans `src/data/actifs.js` (modèle en tête de fichier), uniquement
@@ -71,7 +77,8 @@ src/
 │                          seo, lead, tracking
 ├── store/dossier.jsx     dossier partagé (la valeur circule sans ressaisie)
 ├── pages/                Accueil, Estimer, Bilan, Arbitrage, Fiscalite, Deposer,
-│                          Investisseurs, Assistant, RendezVous, Legal
+│                          Investisseurs (Acheter), LocalVide, Ventes, Simulateur,
+│                          Assistant, RendezVous, Legal
 ├── App.jsx               routeur + DossierProvider
 └── main.jsx
 netlify/functions/        assistant (proxy API Claude), lead (Brevo)

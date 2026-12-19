@@ -5,7 +5,7 @@
    (ne jamais y placer de nom ni d'adresse)
    ========================================================================== */
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useDossier } from "../store/dossier";
 import { estimate } from "../lib/estimation";
 import { fetchDvf } from "../lib/dvf";
@@ -14,7 +14,7 @@ import { usePageMeta } from "../lib/seo";
 import { ASSETS, SECTEURS, ETATS, EMPLACEMENT, EMPL_SENS, COVENANT, BAIL, VETUSTE, CHARGES, RISQUES, COMMUNES, CESSION } from "../lib/referentiel";
 import { Bouton, Choix, Hero, Nombre } from "../components/ui";
 
-const ETAPES = ["L'actif", "Le bail", "Votre situation"];
+const ETAPES = ["Le local", "Le bail", "Votre situation"];
 const REGIMES = { particulier: "En nom propre ou SCI à l'impôt sur le revenu", is: "Société à l'impôt sur les sociétés", exploitant: "Murs inscrits à l'actif de mon entreprise" };
 
 export default function Estimer() {
@@ -43,7 +43,7 @@ export default function Estimer() {
 
   const suivant = async () => {
     if (etape === 0 && !(+b.surface > 0)) return setErreur("Indiquez la surface pour continuer.");
-    if (etape === 1 && revenu && b.occupe && !(+b.loyerHTHC > 0)) return setErreur("Indiquez le loyer annuel, ou choisissez « Vacant ».");
+    if (etape === 1 && revenu && b.occupe && !(+b.loyerHTHC > 0)) return setErreur("Indiquez le loyer annuel, ou choisissez « Vide ».");
     setErreur("");
     if (etape < 2) { setEtape(etape + 1 === 1 && !revenu ? 2 : etape + 1); window.scrollTo(0, 0); return; }
     setCalcul(true);
@@ -54,13 +54,13 @@ export default function Estimer() {
 
   return (
     <>
-      <Hero titre="Votre bilan de cession en trois étapes"><p>Comptez deux minutes. Munissez-vous du loyer annuel et, si possible, du prix d'acquisition.</p></Hero>
+      <Hero titre="Estimer vos murs en trois étapes"><p>Comptez deux minutes. Munissez-vous du loyer annuel et, si possible, du prix d'achat. Vous connaissez déjà votre prix ? <Link to="/deposer" style={{ color: "var(--gold)" }}>Confiez-nous directement la vente.</Link></p></Hero>
       <div className="wrap narrow body">
         <ol className="steps" aria-label="Étapes">{ETAPES.map((t, i) => <li key={t} className={i === etape ? "on" : i < etape ? "done" : ""} aria-current={i === etape ? "step" : undefined}>{i + 1}. {t}</li>)}</ol>
         <div className="card">
           {etape === 0 && <>
             <div className="pair">
-              <Choix label="Classe d'actif" options={ASSETS} value={b.asset} onChange={up("asset")} />
+              <Choix label="Type de bien" options={ASSETS} value={b.asset} onChange={up("asset")} />
               <Nombre label="Surface (m²)" value={b.surface} onChange={up("surface")} placeholder="Ex. : 95" />
               <Choix label="Commune" options={COMMUNES} value={b.commune} onChange={up("commune")} />
               <Choix label="Secteur" options={SECTEURS} value={b.secteur} onChange={up("secteur")} />
@@ -74,7 +74,7 @@ export default function Estimer() {
           </>}
 
           {etape === 1 && <>
-            <Choix label="Occupation" options={{ 1: "Loué", 0: "Vacant" }} value={b.occupe ? "1" : "0"} onChange={(v) => up("occupe")(v === "1")} />
+            <Choix label="Occupation" options={{ 1: "Loué", 0: "Vide" }} value={b.occupe ? "1" : "0"} onChange={(v) => up("occupe")(v === "1")} />
             {b.occupe && <>
               <Nombre label="Loyer annuel hors taxes et hors charges (€)" hint={+b.loyerHTHC > 0 ? `Soit ${Math.round(b.loyerHTHC / 12).toLocaleString("fr-FR")} € par mois.` : "Douze fois le loyer mensuel."} value={b.loyerHTHC} onChange={up("loyerHTHC")} placeholder="Ex. : 24 000" />
               <Choix label="Votre locataire" options={COVENANT} value={b.covenant} onChange={up("covenant")} />
@@ -87,9 +87,9 @@ export default function Estimer() {
           {etape === 2 && <>
             {revenu && b.occupe && <Choix label="Que souhaitez-vous vendre ?" hint="La réponse détermine si votre locataire est prioritaire." options={CESSION} value={b.cession} onChange={up("cession")} />}
             <Choix label="Mode de détention" options={REGIMES} value={s.regime} onChange={us("regime")} />
-            <p className="note" style={{ marginBottom: 14 }}>Les champs suivants sont facultatifs. Ils servent à calculer votre produit net et restent sur votre appareil : ils ne nous sont pas transmis.</p>
+            <p className="note" style={{ marginBottom: 14 }}>Les champs suivants sont facultatifs. Ils servent à calculer ce qu'il vous restera et restent sur votre appareil : ils ne nous sont pas transmis.</p>
             <div className="pair">
-              <Nombre label="Prix d'acquisition (€)" value={s.prixAchat} onChange={us("prixAchat")} />
+              <Nombre label="Prix d'achat (€)" value={s.prixAchat} onChange={us("prixAchat")} />
               <Nombre label="Durée de détention (années)" value={s.annees} onChange={us("annees")} />
               <Nombre label="Capital restant dû (€)" value={s.crd} onChange={us("crd")} />
               {s.regime !== "particulier" && <Nombre label="Amortissements pratiqués (€)" value={s.amort} onChange={us("amort")} />}

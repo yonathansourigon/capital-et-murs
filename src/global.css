@@ -84,3 +84,4 @@ details summary{cursor:pointer;font-weight:600;padding:6px 0;color:var(--blue)}
 
 .lines dd,.notes-l .num,td.num,tbody.num td,.trois b{white-space:nowrap}tbody.num td:first-child{white-space:normal;font-family:'DM Sans',sans-serif}.pair{align-items:end}
 @media(max-width:560px){th,td{padding:9px 4px;font-size:14px}}
+@media(min-width:860px){.tiles.deux{grid-template-columns:1fr 1fr}}
