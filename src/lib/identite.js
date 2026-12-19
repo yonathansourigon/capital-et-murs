@@ -31,7 +31,7 @@ export const IDENTITE = {
 export const HONORAIRES = {
   charge: "acquéreur",
   tva: 0.2,
-  tranches: ["Jusqu'à 150 000 €", "De 150 001 à 300 000 €", "De 300 001 à 600 000 €", "De 600 001 à 1 000 000 €", "Au-delà de 1 000 000 €"],
+  tranches: ["Jusqu'à 150 000 €", "De 150 001 à 300 000 €", "De 300 001 à 600 000 €", "De 600 001 à 1 000 000 €", "Au-delà de 1 000 000 €"],
   mandats: [
     { nom: "Mandat exclusif", valeurs: [9000, 0.06, 0.055, 0.05, 0.045] },
     { nom: "Mandat simple", valeurs: [9500, 0.065, 0.06, 0.055, 0.05] },
