@@ -15,7 +15,7 @@ export const ARBITRAGE_CONFIG = {
 export const VALUATION = {
   vacancePrimeTaux: 0.0075,   // prime de risque ajoutée au taux si vacant
   abattVacant: 0.96,          // abattement commercialisation si vacant
-  wRevLoue: 0.70,             // pondération revenu/comparaison si loué
+  wRevLoue: 0.90,             // pondération revenu/comparaison si loué
   wRevVacant: 0.45,           // pondération revenu/comparaison si vacant
   tauxFloorRatio: 0.62,       // taux ajusté ≥ taux base × 0.62
   tauxCeilRatio: 1.70,        // taux ajusté ≤ taux base × 1.70

@@ -8,7 +8,10 @@
 
 export const ASSETS = {
   murs: { label: "Murs commerciaux", income: true, pressure: 45, note: "marché sélectif, signatures de qualité recherchées",
-    taux: { centre: 0.060, secondaire: 0.070, peripherie: 0.085 }, loyer: { centre: 250, secondaire: 150, peripherie: 90 }, prix: { centre: 4200, secondaire: 2300, peripherie: 1250 } },
+    // Taux des murs révisés le 19/12/2026 sur annonces et ventes réelles (loyer ÷ prix hors honoraires) :
+    // centre, 4 annonces de 6,9 à 7,9 % ; couronne, un ensemble loué à Cesson vers 7,5-7,9 % ;
+    // périphérie inchangée, à vérifier.
+    taux: { centre: 0.0725, secondaire: 0.0775, peripherie: 0.085 }, loyer: { centre: 250, secondaire: 150, peripherie: 90 }, prix: { centre: 4200, secondaire: 2300, peripherie: 1250 } },
   bureaux: { label: "Bureaux", income: true, pressure: 70, note: "demande placée en repli, stock obsolète en hausse",
     taux: { centre: 0.0625, secondaire: 0.070, peripherie: 0.080 }, loyer: { centre: 215, secondaire: 165, peripherie: 130 }, prix: { centre: 3300, secondaire: 2300, peripherie: 1700 } },
   activite: { label: "Local d'activité", income: true, pressure: 25, note: "marché dynamique, demande soutenue",

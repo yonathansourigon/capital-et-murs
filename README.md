@@ -5,8 +5,8 @@ rendement, niveau du loyer, droit de préférence du locataire, produit net.
 
 ## Avant la mise en ligne
 
-1. **Compléter `src/lib/identite.js`** : barème d'honoraires, directeur de la
-   publication, médiateur de la consommation. Le build signale ce qui manque.
+1. **Compléter `src/lib/identite.js`** : directeur de la publication, et vérifier
+   que le barème et le médiateur repris de rivedroite.immo sont à jour.
 2. **Netlify → Environment variables** : `BREVO_API_KEY`, `BREVO_LIST_ENTREPRISE`,
    `BREVO_LIST_RDV`, `NOTIFY_EMAIL`, `SENDER_EMAIL` (expéditeur validé dans Brevo),
    `ANTHROPIC_API_KEY`, `VITE_DVF_WORKER_URL`. Facultatif : `VITE_GTM_ID`.

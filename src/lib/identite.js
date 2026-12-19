@@ -22,12 +22,18 @@ export const IDENTITE = {
   rcp: "Allianz, contrat n° 41319858",
   hebergeur: "Netlify, Inc., 101 2nd Street, San Francisco, CA 94105, États-Unis",
   capital: "40 000 €",
-  mediateur: null,    // médiateur de la consommation : nom, adresse, site
+  mediateur: "Médiation – Vivons mieux ensemble, 465 avenue de la Libération, 54000 Nancy, www.mediation-vivons-mieux-ensemble.fr",
 };
 
-/* Barème d'honoraires : prix maximums pratiqués, TTC. À compléter avant mise en
-   ligne. Exemple de ligne : { tranche: "Jusqu'à 200 000 €", taux: "…" } */
+/* Barème d'honoraires, identique à celui publié sur rivedroite.immo/honoraires
+   (murs commerciaux et bureaux, relevé le 19/12/2026). Saisi en HT ; le TTC
+   affiché est calculé. Prix maximums pratiqués. */
 export const HONORAIRES = {
   charge: "acquéreur",
-  bareme: [],
+  tva: 0.2,
+  tranches: ["Jusqu'à 150 000 €", "De 150 001 à 300 000 €", "De 300 001 à 600 000 €", "De 600 001 à 1 000 000 €", "Au-delà de 1 000 000 €"],
+  mandats: [
+    { nom: "Mandat exclusif", valeurs: [9000, 0.06, 0.055, 0.05, 0.045] },
+    { nom: "Mandat simple", valeurs: [9500, 0.065, 0.06, 0.055, 0.05] },
+  ],
 };

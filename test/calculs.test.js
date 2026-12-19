@@ -11,9 +11,9 @@ import { handler as assistant, nettoyer } from "../netlify/functions/assistant";
 const bien = (p) => ({ ...DEFAULT_BIEN, surface: 95, loyerHTHC: 24000, ...p });
 const proche = (a, b, t = 1) => assert.ok(Math.abs(a - b) <= t, `${a} ≠ ${b}`);
 
-test("estimation : 70 % rendement, 30 % comparaison, sans DVF", () => {
+test("estimation : 90 % rendement, 10 % comparaison, sans DVF", () => {
   const r = estimate(bien(), null);
-  proche(r.central, (24000 / 0.06) * 0.7 + 95 * 4200 * effetSurface("murs", 95) * 0.3);
+  proche(r.central, (24000 / 0.0725) * 0.9 + 95 * 4200 * effetSurface("murs", 95) * 0.1);
   assert.equal(r.wDvf, 0);
 });
 test("DVF indisponible : null, jamais de données inventées", async () => assert.equal(await fetchDvf("35238"), null));
@@ -142,4 +142,14 @@ test("Worker DVF : doublons, ventes mixtes et surfaces comparables", async () =>
   assert.equal(r.bande, true); assert.equal(r.echantillon.brut, 6); // A + 5 C ; B mixte et D trop grand écartés
   assert.ok(r.comparables.some((c) => c.prixM2 === 2000), "doublon de A compté une seule fois");
   assert.ok(!r.comparables.some((c) => c.valeur === 500000));
+});
+
+test("calage : annonces et ventes rennaises, écart moyen sous 10 %", () => {
+  const refs = [
+    [{ surface: 20, loyerHTHC: 8914 }, 130000], [{ surface: 40, loyerHTHC: 15700 }, 210000], [{ surface: 34, loyerHTHC: 9500 }, 120000],
+    [{ surface: 220, loyerHTHC: 29000, covenant: "national" }, 390000],
+    [{ surface: 890, loyerHTHC: 99000, secteur: "secondaire", commune: "35051", cession: "plusieurs" }, 1325000 / 1.054],
+  ].map(([b, p]) => estimate(bien(b)).central / p - 1);
+  console.log("ecarts", refs.map((x) => Math.round(x * 100) + " %").join(" "));
+  assert.ok(Math.abs(refs.reduce((a, b) => a + b) / refs.length) < 0.10); refs.forEach((e) => assert.ok(Math.abs(e) < 0.25));
 });

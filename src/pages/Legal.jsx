@@ -1,19 +1,26 @@
 /* src/pages/Legal.jsx — Honoraires, mentions légales, confidentialité */
 import { HONORAIRES, IDENTITE as I } from "../lib/identite";
+import { fmtE, fmtPct } from "../lib/format";
 import { usePageMeta } from "../lib/seo";
 
 const AC = ({ children }) => <strong style={{ background: "#fbe8d3", color: "#7d3f0d", padding: "1px 7px", borderRadius: 4 }}>À compléter : {children}</strong>;
 const Page = ({ titre, children }) => <div className="wrap narrow body legal" style={{ paddingTop: 40 }}><h1>{titre}</h1>{children}</div>;
 
+const ttc = (v) => v > 1 ? fmtE(v * (1 + HONORAIRES.tva)) : fmtPct(v * (1 + HONORAIRES.tva), 1);
+const ht = (v) => v > 1 ? fmtE(v) : fmtPct(v, 1);
+
 export function Honoraires() {
-  usePageMeta("Honoraires", "Barème des honoraires de transaction de Capital & murs.", { path: "/honoraires" });
+  usePageMeta("Honoraires", "Barème des honoraires de transaction de Capital & murs pour les murs commerciaux, bureaux et locaux d'activité.", { path: "/honoraires" });
   return (
     <Page titre="Honoraires de transaction">
-      <p style={{ marginTop: 14 }}>Prix maximums pratiqués, toutes taxes comprises, à la charge de l'{HONORAIRES.charge}. Ils sont dus à la signature de l'acte authentique.</p>
-      <div className="card" style={{ marginTop: 18 }}>
-        {HONORAIRES.bareme.length ? <dl className="lines">{HONORAIRES.bareme.map((l) => <div key={l.tranche}><dt>{l.tranche}</dt><dd>{l.taux}</dd></div>)}</dl> : <AC>barème par tranche de prix</AC>}
-      </div>
-      <p className="soft" style={{ marginTop: 14 }}>Lorsque le locataire exerce son droit de préférence légal, l'offre qui lui est notifiée n'inclut pas d'honoraires de négociation.</p>
+      <p style={{ marginTop: 14 }}>Prix maximums pratiqués pour la vente de murs commerciaux, de bureaux et de locaux d'activité, à la charge de l'{HONORAIRES.charge}. Ils sont dus à la signature de l'acte authentique.</p>
+      {HONORAIRES.mandats.map((m) => (
+        <section className="card" style={{ marginTop: 18 }} key={m.nom}>
+          <h2 style={{ margin: "0 0 10px", fontSize: 21 }}>{m.nom}</h2>
+          <table><thead><tr><th>Prix de vente</th><th>TTC</th><th>HT</th></tr></thead><tbody className="num">{HONORAIRES.tranches.map((t, i) => <tr key={t}><td>{t}</td><td>{ttc(m.valeurs[i])}</td><td>{ht(m.valeurs[i])}</td></tr>)}</tbody></table>
+        </section>
+      ))}
+      <p className="soft" style={{ marginTop: 14 }}>TVA de 20 % incluse dans les montants TTC. Jusqu'à 150 000 €, les honoraires sont forfaitaires. Lorsque le locataire exerce son droit de préférence légal, l'offre qui lui est notifiée n'inclut pas d'honoraires de négociation.</p>
     </Page>
   );
 }

@@ -75,7 +75,8 @@ export function estimate(bien, dvf = null) {
   // Si elle provient déjà de surfaces voisines (dvf.bande), pas de correctif de surface.
   const mediane = dvf?.prixM2?.median || 0;
   const dvfM2 = mediane * prixMult * (dvf?.bande ? 1 : surf);
-  const ecartDvf = mediane ? Math.abs(Math.log(dvfM2 / prixTheo)) : Infinity;
+  // Deux repères possibles : le prix de référence, ou la valeur que donne le loyer de marché
+  const ecartDvf = mediane ? Math.min(Math.abs(Math.log(dvfM2 / prixTheo)), Math.abs(Math.log(dvfM2 / (loyerM2 / tauxAjuste)))) : Infinity;
   const coherence = clamp((DVF_COHERENCE.nul - ecartDvf) / (DVF_COHERENCE.nul - DVF_COHERENCE.plein), 0, 1);
   const wDvf = mediane ? (DVF_W_CONF[dvf.confiance] ?? 0) * coherence : 0;
   const compTheo = (+bien.surface || 0) * prixTheo * coef;
