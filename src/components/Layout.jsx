@@ -6,7 +6,7 @@ import { GTM_ID, chargerGtm, enregistrerConsentement, lireConsentement } from ".
 import { MIN_MENU, VENTES } from "../data/ventes";
 import logo from "../assets/logo.png";
 
-const NAV = [["/estimer", "Vendre"], ["/local-vide", "Mon local est vide"], ["/investisseurs", "Acheter"], ...(VENTES.length >= MIN_MENU ? [["/ventes", "Ventes réalisées"]] : []), ["/rendez-vous", "Contact"]];
+const NAV = [["/estimer", "Vendre un local"], ["/immeuble", "Vendre un immeuble"], ["/local-vide", "Mon local est vide"], ["/investisseurs", "Acheter"], ...(VENTES.length >= MIN_MENU ? [["/ventes", "Ventes réalisées"]] : []), ["/rendez-vous", "Contact"]];
 
 export function Header() {
   const { pathname } = useLocation();

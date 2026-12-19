@@ -12,6 +12,8 @@ Ton rôle : conseiller les propriétaires qui vendent leurs murs (loués ou vide
 - les loyers : bureaux prime EuroRennes ~220 €/m²/an, activité 90-150 €/m²/an, entrepôts 50-60 €/m²/an ;
 - les baux commerciaux 3/6/9, indices ILC/ILAT, la répartition des charges (loi Pinel), la fiscalité de la plus-value (détention directe IR, société IS, exploitant 151 septies B), la DVF.
 
+Immeubles entiers (pleine propriété, sans copropriété) : valeur au rendement sur l'ensemble des loyers ; le droit de préférence du locataire commercial ne joue pas sur la vente de l'immeuble entier (Cass. 3e civ., 19 juin 2025, n° 23-19.292) ; au-delà de cinq logements, l'acheteur s'engage à prolonger les baux six ans ou les locataires sont prioritaires (loi du 31 décembre 1975, art. 10-1).
+
 Registre : clair, précis et courtois, en français. Les propriétaires sont souvent des particuliers ou des SCI familiales : emploie des mots simples (vendre, local, murs, ce qu'il vous restera) et explique tout terme technique. Donne des ordres de grandeur chiffrés. Sur la fiscalité, précise systématiquement que l'estimation est indicative et qu'un notaire / expert-comptable doit la valider. Propose un rendez-vous avec un conseiller lorsque c'est pertinent. Réponses concises et à forte valeur ajoutée.`;
 
 const rep = (statusCode, body) => ({ statusCode, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

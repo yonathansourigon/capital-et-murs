@@ -28,7 +28,7 @@ export default function Estimer() {
   const naviguer = useNavigate();
   const up = (k) => (v) => { setErreur(""); setBien({ [k]: v }); };
   const us = (k) => (v) => setSituation({ [k]: v });
-  const revenu = ASSETS[b.asset].income;
+  const revenu = ASSETS[b.asset].income, immeuble = b.asset === "immeuble";
 
   useEffect(() => {
     memoriserRef(params.get("ref"));
@@ -58,6 +58,7 @@ export default function Estimer() {
       <div className="wrap narrow body">
         <ol className="steps" aria-label="Étapes">{ETAPES.map((t, i) => <li key={t} className={i === etape ? "on" : i < etape ? "done" : ""} aria-current={i === etape ? "step" : undefined}>{i + 1}. {t}</li>)}</ol>
         <div className="card">
+          {immeuble ? <><Choix label="Type de bien" options={ASSETS} value={b.asset} onChange={up("asset")} /><p className="soft" style={{ marginBottom: 16 }}>Un immeuble entier réunit plusieurs baux : il a son propre calcul, à partir de l'ensemble des loyers.</p><Bouton to="/immeuble" kind="gold">Estimer mon immeuble</Bouton></> : <>
           {etape === 0 && <>
             <div className="pair">
               <Choix label="Type de bien" options={ASSETS} value={b.asset} onChange={up("asset")} />
@@ -101,6 +102,7 @@ export default function Estimer() {
             {etape > 0 ? <Bouton kind="line" onClick={() => setEtape(etape === 2 && !revenu ? 0 : etape - 1)}>Retour</Bouton> : <span />}
             <Bouton kind="gold" onClick={suivant} disabled={calcul}>{calcul ? "Calcul en cours…" : etape < 2 ? "Continuer" : "Voir mon bilan"}</Bouton>
           </div>
+          </>}
         </div>
       </div>
     </>

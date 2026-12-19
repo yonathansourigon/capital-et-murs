@@ -23,6 +23,9 @@ rendement, niveau du loyer, droit de préférence du locataire, produit net.
 Le parcours est prérempli et la référence `A123` revient dans l'alerte. Tous les
 paramètres sont facultatifs. Ne jamais y mettre de nom ni d'adresse.
 
+Immeuble entier :
+`https://capitaletmurs.fr/immeuble?ref=A123&secteur=centre&logements=4&loyerlogements=24000&locaux=2&loyerlocaux=25000&surface=325`
+
 ## Caler l'estimation
 
 Copier `outils/references-modele.csv` en `prive/references.csv` (dossier jamais
@@ -77,7 +80,7 @@ src/
 │                          seo, lead, tracking
 ├── store/dossier.jsx     dossier partagé (la valeur circule sans ressaisie)
 ├── pages/                Accueil, Estimer, Bilan, Arbitrage, Fiscalite, Deposer,
-│                          Investisseurs (Acheter), LocalVide, Ventes, Simulateur,
+│                          Investisseurs (Acheter), Immeuble, LocalVide, Ventes, Simulateur,
 │                          Assistant, RendezVous, Legal
 ├── App.jsx               routeur + DossierProvider
 └── main.jsx

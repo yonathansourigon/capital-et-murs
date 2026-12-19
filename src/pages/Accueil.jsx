@@ -12,13 +12,14 @@ const QUESTIONS = [
 ];
 
 export default function Accueil() {
-  usePageMeta("Vendre vos murs commerciaux à Rennes", "Vendez vos murs commerciaux à Rennes, loués ou vides : estimation gratuite, niveau du loyer, priorité du locataire et montant qu'il vous restera.", { path: "/" });
+  usePageMeta("Vendre vos murs commerciaux à Rennes", "Vendez vos murs commerciaux ou votre immeuble entier à Rennes, loués ou vides : estimation gratuite, niveau du loyer, priorité du locataire et montant qu'il vous restera.", { path: "/" });
   return (
     <>
       <Hero titre={<>Vendre vos murs commerciaux : leur prix, <span className="gold">et ce qu'il vous restera.</span></>}>
-        <p style={{ fontSize: 18 }}>Local loué ou vide, à Rennes et dans sa métropole : obtenez une estimation argumentée en deux minutes.</p>
+        <p style={{ fontSize: 18 }}>Local loué, local vide ou immeuble entier, à Rennes et dans sa métropole : obtenez une estimation argumentée en deux minutes.</p>
         <div className="row" style={{ marginTop: 26 }}>
           <Bouton to="/estimer" kind="gold">Estimer mes murs</Bouton>
+          <Bouton to="/immeuble" kind="ghost">Vendre un immeuble</Bouton>
           <Bouton to="/local-vide" kind="ghost">Mon local est vide</Bouton>
         </div>
         <p className="small" style={{ marginTop: 14 }}>Gratuit, sans inscription, résultat immédiat.</p>

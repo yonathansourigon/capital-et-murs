@@ -5,7 +5,7 @@ import { usePageMeta } from "../lib/seo";
 import { Choix, Field, Hero } from "../components/ui";
 import LeadForm from "../components/LeadForm";
 
-const OBJET = { estimation: "Je souhaite un avis de valeur", vente: "Je souhaite vendre", vide: "Mon local est vide", achat: "Je cherche à investir", occuper: "Je cherche un local pour mon activité", autre: "Autre question" };
+const OBJET = { estimation: "Je souhaite un avis de valeur", vente: "Je souhaite vendre", immeuble: "Je souhaite vendre un immeuble entier", vide: "Mon local est vide", achat: "Je cherche à investir", occuper: "Je cherche un local pour mon activité", autre: "Autre question" };
 
 export default function RendezVous() {
   usePageMeta("Prendre rendez-vous à Rennes", "Échangez avec un conseiller en murs commerciaux, au bureau à Rennes ou par téléphone.", { path: "/rendez-vous" });
