@@ -91,12 +91,20 @@ export const COMMUNES = {
   "35024": "Betton", "35206": "Noyal-Châtillon-sur-Seiche",
 };
 
-/* Dossier par défaut (état initial du store) */
+/* Étendue de la cession : conditionne le droit de préférence du locataire */
+export const CESSION = {
+  local: "Un seul local",
+  plusieurs: "Plusieurs locaux vendus ensemble",
+  immeuble: "L'immeuble entier",
+  famille: "À mon conjoint, un ascendant ou un descendant",
+};
+
+/* Dossier par défaut : surface et loyer vides, jamais de chiffres d'exemple */
 export const DEFAULT_BIEN = {
-  asset: "murs", secteur: "centre", commune: "35238", emplacement: "n1bis", surface: 95, etat: "bon",
-  occupe: true, loyerHTHC: 32000, charges: "standard", covenant: "national", bail: "classique", bailFerme: 5,
-  vetuste: "standard", risques: "aucun",
+  asset: "murs", secteur: "centre", commune: "35238", emplacement: "n2", surface: "", etat: "bon",
+  occupe: true, loyerHTHC: "", charges: "standard", covenant: "bon_indep", bail: "classique", bailFerme: 3,
+  vetuste: "standard", risques: "aucun", cession: "local",
 };
 export const DEFAULT_SITUATION = {
-  regime: "particulier", prixAchat: 0, annees: 12, crd: 0, amort: 0, capex: 0, remploi: 7.0, frais: 0, travaux: 0,
+  regime: "particulier", prixAchat: "", annees: 12, crd: "", amort: "", capex: "", remploi: 5.0, frais: "", travaux: "",
 };

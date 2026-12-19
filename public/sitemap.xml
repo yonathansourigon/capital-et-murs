@@ -6,4 +6,5 @@
   <url><loc>https://capitaletmurs.fr/deposer</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://capitaletmurs.fr/assistant</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://capitaletmurs.fr/rendez-vous</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://capitaletmurs.fr/honoraires</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
 </urlset>

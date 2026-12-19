@@ -33,14 +33,20 @@ export const DVF_W_CONF = { elevee: 0.80, moyenne: 0.50, faible: 0.20, nulle: 0 
    (sert au revenu net pour le rendement sur fonds propres à l'arbitrage) */
 export const CHARGES_RATIO = { net: 0.04, standard: 0.09, bailleur: 0.18 };
 
-/* Fiscalité — barèmes 2025/26 (psRate basculable 18,6 % PLF 2026) */
+/* Fiscalité — barèmes 2026 (LFSS 2026).
+   Plus-values immobilières des particuliers : prélèvements sociaux maintenus à 17,2 %.
+   Dividendes : PFU porté à 31,4 % (12,8 % + 18,6 %).
+   psPro : taux retenu par prudence pour l'actif d'exploitation, à valider. */
 export const FISCAL = {
   irRate: 0.19,
   psRate: 0.172,
   isReduit: 0.15,
   isReduitPlafond: 42500,
   isNormal: 0.25,
-  pfu: 0.30,
+  psPro: 0.186,
+  pfu: 0.314,
+  forfaitFrais: 0.075,       // frais d'acquisition forfaitaires (CGI art. 150 VB)
+  forfaitTravaux: 0.15,      // travaux forfaitaires, immeuble bâti détenu > 5 ans
   ltRate: 0.128,             // taux PV long terme (151 septies B) + psRate
   mainleveeForfait: 800,
 };

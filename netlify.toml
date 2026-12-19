@@ -21,7 +21,7 @@
 # --- Fallback SPA : toute route inconnue sert l'app (après prerender) ---
 [[redirects]]
   from = "/*"
-  to = "/index.html"
+  to = "/app.html"
   status = 200
 
 # --- En-têtes de sécurité ---

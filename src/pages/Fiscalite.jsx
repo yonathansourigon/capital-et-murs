@@ -10,6 +10,7 @@ import { useDossier } from "../store/dossier";
 import { calcIR, calcIS, calcExploitant } from "../lib/fiscalite";
 import { FISCAL } from "../lib/config";
 import { fmtE, fmtPct, clamp } from "../lib/format";
+import { usePageMeta } from "../lib/seo";
 import { C, mono, serif, ui } from "../theme";
 
 const REG = {
@@ -23,10 +24,11 @@ function Row({ l, v, col, strong }) {
 }
 
 export default function Fiscalite() {
+  usePageMeta("Fiscalité de cession", "Produit net selon votre mode de détention.", { path: "/fiscalite", noindex: true });
   const { dossier, setSituation } = useDossier();
   const { estimation: estim, situation } = dossier;
   const up = (k, v) => setSituation({ [k]: v });
-  const [opt, setOpt] = useState({ tmi: 0.30, psRate: FISCAL.psRate, distribuer: true });
+  const [opt, setOpt] = useState({ tmi: 0.30, psPro: FISCAL.psPro, distribuer: true });
   const upOpt = (k, v) => setOpt((s) => ({ ...s, [k]: v }));
   const [detail, setDetail] = useState("ir");
 
@@ -43,11 +45,11 @@ export default function Fiscalite() {
   }
 
   const prixVente = estim.central;
-  const p = { prixVente, prixAchat: +situation.prixAchat || 0, frais: +situation.frais || 0, travaux: +situation.travaux || 0, annees: +situation.annees || 0, amort: +situation.amort || 0, tmi: opt.tmi, psRate: opt.psRate, distribuer: opt.distribuer };
-  const all = { ir: calcIR(p), is: calcIS(p), exp: calcExploitant(p) };
+  const p = { prixVente, prixAchat: +situation.prixAchat || 0, frais: +situation.frais || 0, travaux: +situation.travaux || 0, annees: +situation.annees || 0, amort: +situation.amort || 0, tmi: opt.tmi, bati: estim.mode !== "foncier", distribuer: opt.distribuer };
+  const all = { ir: calcIR(p), is: calcIS(p), exp: calcExploitant({ ...p, psRate: opt.psPro }) };
   const mainlevee = (+situation.crd || 0) > 0 ? FISCAL.mainleveeForfait : 0;
   const produitNet = (r) => r.net - (+situation.crd || 0) - mainlevee;
-  const maxNet = Math.max(all.ir.net, all.is.net, all.exp.net);
+  const maxNet = Math.max(all.ir.net, all.is.net, all.exp.net, 1);
   const ecart = maxNet - Math.min(all.ir.net, all.is.net, all.exp.net);
   const d = all[detail];
 
@@ -61,27 +63,28 @@ export default function Fiscalite() {
         </div>
       </div>
 
-      <div style={{ maxWidth: 1040, margin: "0 auto", padding: "26px 20px 70px", display: "grid", gridTemplateColumns: "minmax(280px,340px) 1fr", gap: 24, alignItems: "start" }}>
+      <div style={{ maxWidth: 1040, margin: "0 auto", padding: "26px 20px 70px" }} className="cols">
         <div style={ui.card}>
           <div style={{ fontSize: 12, fontWeight: 700, color: C.bronzeDeep, letterSpacing: 1, textTransform: "uppercase", marginBottom: 12 }}>L'opération</div>
           <Field label="Prix de cession (€)" hint="Verrouillé — issu de l'estimation"><input style={{ ...ui.input, background: C.paper, color: C.inkSoft }} value={Math.round(prixVente)} readOnly /></Field>
           <Field label="Prix d'acquisition (€)"><input style={ui.input} type="number" value={situation.prixAchat} onChange={(e) => up("prixAchat", +e.target.value)} /></Field>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: 10, alignItems: "end" }}>
             <Field label="Frais d'acq. (€)"><input style={ui.input} type="number" value={situation.frais} onChange={(e) => up("frais", +e.target.value)} /></Field>
             <Field label="Travaux (€)"><input style={ui.input} type="number" value={situation.travaux} onChange={(e) => up("travaux", +e.target.value)} /></Field>
             <Field label="Détention (ans)"><input style={ui.input} type="number" value={situation.annees} onChange={(e) => up("annees", +e.target.value)} /></Field>
             <Field label="Amortissements (€)"><input style={ui.input} type="number" value={situation.amort} onChange={(e) => up("amort", +e.target.value)} /></Field>
           </div>
           <div style={{ borderTop: `1px solid ${C.line}`, margin: "4px 0 12px" }} />
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: 10, alignItems: "end" }}>
             <Field label="TMI (court terme)"><select style={ui.input} value={opt.tmi} onChange={(e) => upOpt("tmi", +e.target.value)}>{[0, 0.11, 0.30, 0.41, 0.45].map((t) => <option key={t} value={t}>{Math.round(t * 100)} %</option>)}</select></Field>
-            <Field label="Prélèv. sociaux"><select style={ui.input} value={opt.psRate} onChange={(e) => upOpt("psRate", +e.target.value)}><option value={0.172}>17,2 %</option><option value={0.186}>18,6 %</option></select></Field>
+            <Field label="Prélèv. sociaux (exploitation)"><select style={ui.input} value={opt.psPro} onChange={(e) => upOpt("psPro", +e.target.value)}><option value={0.172}>17,2 %</option><option value={0.186}>18,6 %</option></select></Field>
           </div>
           <Field label="Capital restant dû (€)"><input style={ui.input} type="number" value={situation.crd} onChange={(e) => up("crd", +e.target.value)} /></Field>
-          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, cursor: "pointer" }}><input type="checkbox" checked={opt.distribuer} onChange={(e) => upOpt("distribuer", e.target.checked)} style={{ accentColor: C.blue, width: 16, height: 16 }} />IS : distribution en dividendes (PFU 30 %)</label>
+          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, cursor: "pointer" }}><input type="checkbox" checked={opt.distribuer} onChange={(e) => upOpt("distribuer", e.target.checked)} style={{ accentColor: C.blue, width: 16, height: 16 }} />IS : distribution en dividendes (PFU 31,4 %)</label>
         </div>
 
-        <div style={{ display: "grid", gap: 16 }}>
+        <div className="stack">
+          {!p.prixAchat && <div className="note warn">Indiquez votre prix d'acquisition : sans lui, la totalité du prix est traitée comme une plus-value.</div>}
           <div style={ui.card}>
             <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 14 }}>Produit net après impôt — les trois régimes</div>
             <div style={{ display: "grid", gap: 14 }}>
@@ -110,10 +113,12 @@ export default function Fiscalite() {
           <div style={{ ...ui.card, borderTop: `4px solid ${REG[detail].color}` }}>
             <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 12 }}>Détail — {REG[detail].label}</div>
             {detail === "ir" && (<div style={{ display: "grid", gap: 3 }}>
+              <Row l={`Frais d'acquisition retenus${d.fraisRetenus > (+situation.frais || 0) ? " (forfait 7,5 %)" : ""}`} v={fmtE(d.fraisRetenus)} />
+              <Row l={`Travaux retenus${d.travauxRetenus > (+situation.travaux || 0) ? " (forfait 15 %)" : ""}`} v={fmtE(d.travauxRetenus)} />
               <Row l="Plus-value brute" v={fmtE(d.base)} strong />
               <Row l={`Abattement IR (${Math.round(d.abIR * 100)} %)`} v={"− " + fmtE(d.base * d.abIR)} col={C.good} />
               <Row l="Imposition IR 19 %" v={fmtE(d.ir)} col={C.warn} />
-              <Row l={`PS ${fmtPct(opt.psRate, 1)} (abatt. ${Math.round(d.abPS * 100)} %)`} v={fmtE(d.ps)} col={C.warn} />
+              <Row l={`PS ${fmtPct(FISCAL.psRate, 1)} (abatt. ${Math.round(d.abPS * 100)} %)`} v={fmtE(d.ps)} col={C.warn} />
               <Row l="Surtaxe (> 50 000 €)" v={d.sur > 0 ? "− " + fmtE(d.sur) : "—"} col={C.warn} />
               <div style={{ borderTop: `1px solid ${C.line}`, margin: "8px 0" }} />
               <Row l="Imposition totale" v={fmtE(d.impot)} col={C.bad} strong /><Row l="Taux effectif" v={fmtPct(d.taux, 1)} />
@@ -122,7 +127,7 @@ export default function Fiscalite() {
               <Row l="Valeur nette comptable" v={fmtE(d.vnc)} /><Row l="Plus-value (prix − VNC)" v={fmtE(d.base)} strong />
               <Row l="IS (15 % ≤ 42 500 €, 25 % au-delà)" v={"− " + fmtE(d.is)} col={C.warn} /><Row l="Net conservé en société" v={fmtE(d.netSociete)} strong />
               <div style={{ borderTop: `1px solid ${C.line}`, margin: "8px 0" }} />
-              <Row l="Distribution — PFU 30 %" v={opt.distribuer ? "− " + fmtE(d.pfu) : "non distribué"} col={C.warn} />
+              <Row l="Distribution — PFU 31,4 %" v={opt.distribuer ? "− " + fmtE(d.pfu) : "non distribué"} col={C.warn} />
               <Row l="Produit net pour l'associé" v={fmtE(d.netPersonnel)} col={C.bad} strong /><Row l="Taux effectif global" v={fmtPct(d.taux, 1)} />
             </div>)}
             {detail === "exp" && (<div style={{ display: "grid", gap: 3 }}>
@@ -135,7 +140,7 @@ export default function Fiscalite() {
             </div>)}
 
             <div style={{ marginTop: 16, background: C.navy, color: "#fff", borderRadius: 11, padding: "16px 18px" }}>
-              <div style={{ fontSize: 11.5, color: "#92a1bd", letterSpacing: 1, textTransform: "uppercase", marginBottom: 8 }}>Produit net de cession — {REG[detail].label}</div>
+              <div style={{ fontSize: 11.5, color: "#b9c7d4", letterSpacing: 1, textTransform: "uppercase", marginBottom: 8 }}>Produit net de cession — {REG[detail].label}</div>
               <Row l="Prix de cession" v={fmtE(prixVente)} col="#cdd8ea" /><Row l="− Imposition" v={"− " + fmtE(d.impot)} col="#e3a89b" />
               <Row l="− Capital restant dû" v={"− " + fmtE(+situation.crd || 0)} col="#e3a89b" /><Row l="− Mainlevée" v={mainlevee ? "− " + fmtE(mainlevee) : "—"} col="#e3a89b" />
               <div style={{ borderTop: "1px solid #1d2d49", margin: "8px 0" }} />
@@ -143,7 +148,7 @@ export default function Fiscalite() {
             </div>
           </div>
 
-          <p style={{ fontSize: 12, color: C.inkSoft, lineHeight: 1.5 }}>Barèmes 2025/26. Estimation indicative : cotisations sociales du court terme, apport-cession (150-0 B ter), démembrement et régimes d'exonération non intégrés. À valider par votre notaire et votre expert-comptable.</p>
+          <p style={{ fontSize: 12, color: C.inkSoft, lineHeight: 1.5 }}>Barèmes 2026. Estimation indicative : cotisations sociales du court terme, apport-cession (150-0 B ter), démembrement et régimes d'exonération non intégrés. À valider par votre notaire et votre expert-comptable.</p>
         </div>
       </div>
     </div>

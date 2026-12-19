@@ -7,13 +7,16 @@
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { DEFAULT_BIEN, DEFAULT_SITUATION } from "../lib/referentiel";
 
-const KEY = "rde_dossier";
+const KEY = "cm_dossier_v2";
 const DossierContext = createContext(null);
 
 function load() {
   try {
     const raw = sessionStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const d = JSON.parse(raw);
+      return { bien: { ...DEFAULT_BIEN, ...d.bien }, estimation: d.estimation || null, situation: { ...DEFAULT_SITUATION, ...d.situation } };
+    }
   } catch (_) {}
   return { bien: DEFAULT_BIEN, estimation: null, situation: DEFAULT_SITUATION };
 }
@@ -25,7 +28,7 @@ export function DossierProvider({ children }) {
     try { sessionStorage.setItem(KEY, JSON.stringify(dossier)); } catch (_) {}
   }, [dossier]);
 
-  const setBien = useCallback((patch) => setDossier((d) => ({ ...d, bien: { ...d.bien, ...patch } })), []);
+  const setBien = useCallback((patch) => setDossier((d) => ({ ...d, bien: { ...d.bien, ...patch }, estimation: null })), []);
   const setEstimation = useCallback((estimation) => setDossier((d) => ({ ...d, estimation })), []);
   const setSituation = useCallback((patch) => setDossier((d) => ({ ...d, situation: { ...d.situation, ...patch } })), []);
   const reset = useCallback(() => setDossier({ bien: DEFAULT_BIEN, estimation: null, situation: DEFAULT_SITUATION }), []);

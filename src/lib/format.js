@@ -22,3 +22,6 @@ export const quantile = (sorted, q) => {
   const p = (sorted.length - 1) * q, b = Math.floor(p), r = p - b;
   return sorted[b + 1] != null ? sorted[b] + r * (sorted[b + 1] - sorted[b]) : sorted[b];
 };
+
+/* Fourchette : arrondie à 5 000 € pour ne pas afficher une fausse précision */
+export const arrondi = (n, pas = 5000) => Math.round(n / pas) * pas;

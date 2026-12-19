@@ -4,22 +4,24 @@
    ========================================================================== */
 
 import { useState, useRef, useEffect } from "react";
+import { usePageMeta } from "../lib/seo";
 import { C, serif, ui } from "../theme";
 
 const HELLO = "Bonjour. Je suis l'assistant d'expertise de Capital & murs. Interrogez-moi sur la valorisation d'un actif, un taux de rendement, un bail commercial ou la fiscalité d'une cession.";
 const SUGG = [
   "Comment valorise-t-on un local loué 24 000 €/an en centre-ville ?",
   "Quel taux de rendement viser sur un entrepôt à Rennes ?",
-  "En quoi un bail 3/6/9 ferme influence-t-il la valeur ?",
+  "Mon locataire est-il prioritaire si je vends ?",
   "Détention directe ou société à l'IS : quelle différence à la cession ?",
 ];
 
 export default function Assistant() {
+  usePageMeta("Assistant murs commerciaux", "Posez vos questions sur la valeur, le bail commercial ou la fiscalité d'une cession de murs.", { path: "/assistant" });
   const [msgs, setMsgs] = useState([{ role: "assistant", content: HELLO }]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const endRef = useRef(null);
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [msgs, loading]);
+  useEffect(() => { if (msgs.length > 1) endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [msgs, loading]);
 
   const send = async () => {
     const text = input.trim();
@@ -31,6 +33,7 @@ export default function Assistant() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: next.map((m) => ({ role: m.role, content: m.content })) }),
       });
+      if (!r.ok) throw new Error("réponse " + r.status);
       const data = await r.json();
       setMsgs((m) => [...m, { role: "assistant", content: data.text || "Je n'ai pas pu formuler de réponse ; reformulez votre question." }]);
     } catch (_) {
@@ -60,7 +63,7 @@ export default function Assistant() {
             </div>
           )}
           <div style={{ display: "flex", gap: 8, padding: 12, borderTop: `1px solid ${C.line}`, background: "#fff" }}>
-            <input style={{ ...ui.input, flex: 1 }} value={input} placeholder="Votre question…" onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} />
+            <input style={{ ...ui.input, flex: 1 }} value={input} placeholder="Votre question…" aria-label="Votre question" maxLength={2000} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} />
             <button onClick={send} disabled={loading || !input.trim()} style={{ border: "none", borderRadius: 10, padding: "10px 18px", background: C.blue, color: "#fff", fontWeight: 700, fontSize: 14.5, cursor: "pointer", fontFamily: "inherit", opacity: loading || !input.trim() ? 0.6 : 1 }}>Envoyer</button>
           </div>
         </div>

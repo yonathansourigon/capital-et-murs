@@ -1,14 +1,15 @@
 {
   "name": "capital-et-murs",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "ssg": "node prerender.js",
     "build:ssg": "vite build && node prerender.js",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "esbuild test/calculs.test.js --bundle --platform=node --format=esm --outfile=.test/calculs.test.mjs --log-level=error && node --test .test/calculs.test.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

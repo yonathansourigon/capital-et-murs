@@ -1,0 +1,89 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { estimate } from "../src/lib/estimation";
+import { calcIR, calcIS, produitNet, abattementsIR } from "../src/lib/fiscalite";
+import { analyseLoyer, droitPreference, pointsVigilance } from "../src/lib/cession";
+import { fetchDvf } from "../src/lib/dvf";
+import { ASSETS, BAIL, CESSION, DEFAULT_BIEN, DEFAULT_SITUATION } from "../src/lib/referentiel";
+import { handler as lead, telE164 } from "../netlify/functions/lead";
+import { handler as assistant, nettoyer } from "../netlify/functions/assistant";
+
+const bien = (p) => ({ ...DEFAULT_BIEN, surface: 95, loyerHTHC: 24000, ...p });
+const proche = (a, b, t = 1) => assert.ok(Math.abs(a - b) <= t, `${a} ≠ ${b}`);
+
+test("estimation : 70 % rendement, 30 % comparaison, sans DVF", () => {
+  const r = estimate(bien(), null);
+  proche(r.central, (24000 / 0.06) * 0.7 + 95 * 4200 * 0.3);
+  assert.equal(r.wDvf, 0);
+});
+test("DVF indisponible : null, jamais de données inventées", async () => assert.equal(await fetchDvf("35238"), null));
+test("plus-value : calcul de contrôle posé à la main", () => {
+  const r = calcIR({ prixVente: 399700, prixAchat: 220000, annees: 12 });
+  proche(r.base, 399700 - 220000 - 16500 - 33000);
+  proche(r.impot, 130200 * 0.58 * 0.19 + 130200 * (1 - 7 * 0.0165) * 0.172 + 130200 * 0.58 * 0.02);
+});
+test("plus-value : exonérations à 22 et 30 ans", () => {
+  proche(abattementsIR(22).abIR, 1, 1e-9); proche(abattementsIR(30).abPS, 1, 1e-9); proche(abattementsIR(22).abPS, 0.28, 1e-9);
+  assert.equal(abattementsIR(5).abIR, 0);
+  proche(calcIR({ prixVente: 5e5, prixAchat: 1e5, annees: 30 }).impot, 0);
+});
+test("forfait travaux : seulement après 5 ans et pour du bâti", () => {
+  assert.equal(calcIR({ prixVente: 2e5, prixAchat: 1e5, annees: 5 }).travauxRetenus, 0);
+  assert.equal(calcIR({ prixVente: 2e5, prixAchat: 1e5, annees: 9, bati: false }).travauxRetenus, 0);
+  assert.equal(calcIR({ prixVente: 2e5, prixAchat: 1e5, annees: 9, travaux: 30000 }).travauxRetenus, 30000);
+});
+test("IS puis dividendes à 31,4 %", () => {
+  const r = calcIS({ prixVente: 300000, prixAchat: 200000, amort: 50000 });
+  const is = 42500 * 0.15 + (150000 - 42500) * 0.25;
+  proche(r.is, is); proche(r.pfu, (150000 - is) * 0.314);
+});
+test("produit net : rien sans prix d'acquisition", () => {
+  assert.equal(produitNet(DEFAULT_SITUATION, 400000), null);
+  const r = produitNet({ ...DEFAULT_SITUATION, prixAchat: 220000, crd: 40000 }, 399700);
+  proche(r.produit, r.net - 40800);
+});
+test("loyer : seuils de 15 %", () => {
+  const n = (l) => { const b = bien({ loyerHTHC: l }); return analyseLoyer(b, estimate(b)).niveau; };
+  assert.equal(n(23750), "marche"); assert.equal(n(30000), "haut"); assert.equal(n(18000), "bas");
+});
+test("droit de préférence : cas principaux", () => {
+  assert.equal(droitPreference(bien()).statut, "oui");
+  assert.equal(droitPreference(bien({ occupe: false })).statut, "non");
+  assert.equal(droitPreference(bien({ cession: "famille" })).statut, "non");
+  assert.equal(droitPreference(bien({ cession: "immeuble" })).statut, "verifier");
+  assert.equal(droitPreference(bien({ bail: "derogatoire" })).statut, "verifier");
+  assert.equal(droitPreference(bien({ asset: "bureaux" })).statut, "verifier");
+});
+test("toutes les combinaisons produisent un bilan valide", () => {
+  for (const asset of Object.keys(ASSETS)) for (const occupe of [true, false]) for (const bail of Object.keys(BAIL)) for (const cession of Object.keys(CESSION)) {
+    const b = bien({ asset, occupe, bail, cession }), r = estimate(b);
+    assert.ok(r.central > 0 && r.low < r.high); assert.ok(pointsVigilance(b, r, analyseLoyer(b, r)).length); assert.ok(droitPreference(b).titre);
+  }
+});
+test("téléphone : format international", () => {
+  assert.equal(telE164("06 12 34 56 78"), "+33612345678"); assert.equal(telE164("0033612345678"), "+33612345678"); assert.equal(telE164("12"), "");
+});
+
+const post = (o) => ({ httpMethod: "POST", body: JSON.stringify(o) });
+async function avec(fetchMock, f) { const o = globalThis.fetch, e = console.error; globalThis.fetch = fetchMock; console.error = () => {}; try { return await f(); } finally { globalThis.fetch = o; console.error = e; } }
+
+test("formulaire : succès, alerte complète et HTML neutralisé", async () => {
+  process.env.NOTIFY_EMAIL = "a@x.fr"; process.env.SENDER_EMAIL = "b@x.fr"; process.env.BREVO_LIST_ENTREPRISE = "12";
+  const appels = [];
+  const r = await avec(async (u, o) => { appels.push([u, JSON.parse(o.body)]); return new Response("{}", { status: 201 }); },
+    () => lead(post({ type: "bilan", email: "c@d.fr", nom: "<b>Z</b>", tel: "0612345678", ref: "A12", payload: { ADRESSE: "1 rue X" } })));
+  assert.equal(r.statusCode, 200); assert.equal(appels.length, 2);
+  const mail = appels.find(([u]) => u.includes("smtp"))[1], ct = appels.find(([u]) => u.includes("contacts"))[1];
+  assert.ok(mail.htmlContent.includes("&lt;b&gt;Z") && mail.htmlContent.includes("1 rue X") && mail.htmlContent.includes("A12"));
+  assert.equal(ct.attributes.SMS, "+33612345678"); assert.deepEqual(ct.listIds, [12]);
+});
+test("formulaire : panne signalée, jamais de faux succès", async () => {
+  const r = await avec(async () => new Response("{}", { status: 500 }), () => lead(post({ type: "rdv", email: "c@d.fr" })));
+  assert.equal(r.statusCode, 502);
+  assert.equal((await lead(post({ email: "nul" }))).statusCode, 400);
+});
+test("assistant : entrées bornées, commence par le visiteur", async () => {
+  const m = nettoyer([{ role: "assistant", content: "Bonjour" }, { role: "user", content: "x".repeat(9000) }, { role: "system", content: "non" }]);
+  assert.equal(m.length, 1); assert.equal(m[0].content.length, 2000);
+  assert.equal((await assistant(post({ messages: [] }))).statusCode, 400);
+});

@@ -1,77 +1,61 @@
-/* ============================================================================
-   src/pages/Investisseurs.jsx — Mandat de recherche investisseur
-   Soumission → capture lead (liste investisseurs Brevo) + conversion GTM.
-   ========================================================================== */
-
+/* src/pages/Investisseurs.jsx — Critères de recherche + actifs sous mandat */
 import { useState } from "react";
-import { captureLead } from "../lib/lead";
+import { ACTIFS } from "../data/actifs";
 import { ASSETS, SECTEURS } from "../lib/referentiel";
-import { fmtE } from "../lib/format";
-import { C, serif, ui } from "../theme";
+import { fmtE, fmtNum, fmtPct } from "../lib/format";
+import { usePageMeta } from "../lib/seo";
+import { Choix, Field, Hero, Lignes } from "../components/ui";
+import LeadForm from "../components/LeadForm";
 
-function Field({ label, children }) { return <div style={{ marginBottom: 12 }}><label style={ui.label}>{label}</label>{children}</div>; }
+const FINANCEMENT = { etude: "À étudier", banque: "Accord de principe de la banque", comptant: "Fonds propres disponibles" };
+const ACHETEUR = { particulier: "En nom propre", sci: "SCI", societe: "Société", fonciere: "Foncière ou marchand de biens" };
 
-const SEEDS = [
-  { t: "Murs commerciaux loués", s: "Centre Rennes · 95 m²", r: "5,8 %", p: "420 000 €", note: "Bail 3/6/9, enseigne nationale, 6 ans fermes restants" },
-  { t: "Plateau de bureaux", s: "ViaSilva · 240 m²", r: "6,7 %", p: "615 000 €", note: "Neuf, DPE B, divisible, stationnement" },
-  { t: "Local d'activité", s: "Saint-Jacques · 540 m²", r: "7,9 %", p: "690 000 €", note: "Mixte bureau/atelier, réserve foncière" },
-];
+function Actif({ a, onChoisir }) {
+  const net = (a.loyer - (a.chargesBailleur || 0)) / a.prix;
+  return (
+    <article className="card">
+      <h3>{ASSETS[a.type].label}, {fmtNum(a.surface)} m²</h3>
+      <p className="soft">{a.secteur} · réf. {a.ref}</p>
+      <Lignes rows={[["Prix, honoraires inclus", fmtE(a.prix)], ["Loyer annuel HT HC", fmtE(a.loyer)], ["Rendement après charges non récupérables", fmtPct(net, 1)], ["Locataire", a.locataire], ["Prochaine échéance du bail", a.bailEcheance]]} />
+      <p className="small soft" style={{ margin: "10px 0" }}>{a.note} Honoraires : {a.honoraires}.</p>
+      <a className="btn line full" href="#criteres" onClick={(e) => { e.preventDefault(); onChoisir(a.ref); document.getElementById("criteres").scrollIntoView({ behavior: "smooth" }); }}>Demander le dossier</a>
+    </article>
+  );
+}
 
 export default function Investisseurs() {
-  const [r, setR] = useState({ type: "murs", budget: 500000, rendement: 6.5, secteur: "centre", email: "", tel: "" });
-  const [sent, setSent] = useState(false);
-  const up = (k, v) => setR((s) => ({ ...s, [k]: v }));
-
-  const submit = async () => {
-    if (!r.email) return;
-    await captureLead({ type: "investisseur", email: r.email, tel: r.tel, payload: { TYPOLOGIE: ASSETS[r.type].label, BUDGET: r.budget, RENDEMENT_CIBLE: r.rendement, SECTEUR: r.secteur } });
-    setSent(true);
-  };
-
+  usePageMeta("Investir dans des murs commerciaux à Rennes", "Enregistrez vos critères : murs commerciaux, bureaux et locaux d'activité loués à Rennes, présentés avant diffusion publique.", { path: "/investisseurs" });
+  const [r, setR] = useState({ type: "murs", budget: 500000, rendement: 6.5, secteur: "centre", financement: "etude", acheteur: "sci", ref: "" });
+  const [ok, setOk] = useState(false);
+  const up = (k) => (v) => setR((s) => ({ ...s, [k]: v }));
   return (
-    <div style={{ background: C.paper, minHeight: "100vh", fontFamily: "'DM Sans',system-ui,sans-serif", color: C.ink }}>
-      <div style={{ background: `linear-gradient(160deg,${C.navy},${C.navy2})`, color: "#fff", padding: "34px 20px 40px" }}>
-        <div style={{ maxWidth: 1020, margin: "0 auto" }}>
-          <span style={{ color: C.bronze, fontSize: 12, letterSpacing: 2, textTransform: "uppercase", fontWeight: 700 }}>Espace investisseur · mandat de recherche</span>
-          <h1 style={{ ...serif, fontWeight: 400, fontSize: "clamp(24px,4vw,38px)", margin: "10px 0 4px" }}>Précisez votre mandat de recherche</h1>
-          <p style={{ color: "#c4cee0", maxWidth: 600, fontSize: 15.5, margin: 0 }}>Nous vous adressons les actifs correspondants avant leur mise sur le marché ; notre conseiller qualifie le rendement réel.</p>
-        </div>
-      </div>
-
-      <div style={{ maxWidth: 1020, margin: "0 auto", padding: "26px 20px 70px", display: "grid", gridTemplateColumns: "minmax(280px,360px) 1fr", gap: 22, alignItems: "start" }}>
-        <div style={ui.card}>
-          {sent ? (
-            <div style={{ textAlign: "center", padding: "20px 6px" }}>
-              <div style={{ fontSize: 40 }}>✓</div>
-              <h3 style={{ margin: "8px 0" }}>Mandat enregistré</h3>
-              <p style={{ color: C.inkSoft, fontSize: 14 }}>Vous recevrez les actifs correspondants en avant-première. Un conseiller vous contacte pour préciser vos critères.</p>
-              <button onClick={() => setSent(false)} style={{ border: `1.5px solid ${C.blue}`, background: "transparent", color: C.blue, borderRadius: 10, padding: "10px 18px", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>Nouveau mandat</button>
+    <>
+      <Hero titre="Investir dans des murs loués"><p>Indiquez ce que vous recherchez. Nous vous présentons les actifs correspondants avant toute diffusion publique, avec le bail, les charges réelles et le rendement après charges.</p></Hero>
+      <div className="wrap body cols even">
+        <div className="card" id="criteres">
+          <h3>Vos critères</h3>
+          <LeadForm type="investisseur" valide={ok} bouton={r.ref ? `Demander le dossier ${r.ref}` : "Recevoir les actifs correspondants"} succes="Vous serez contacté dès qu'un actif répond à vos critères."
+            payload={{ TYPOLOGIE: ASSETS[r.type].label, BUDGET: r.budget, RENDEMENT_CIBLE: r.rendement, SECTEUR: SECTEURS[r.secteur], FINANCEMENT: FINANCEMENT[r.financement], ACQUEREUR: ACHETEUR[r.acheteur], DOSSIER_DEMANDE: r.ref, CONFIDENTIALITE: ok ? "acceptée" : "" }}>
+            <Choix label="Classe d'actif" options={ASSETS} value={r.type} onChange={up("type")} />
+            <Field label={`Budget maximum : ${fmtE(r.budget)}`}><input type="range" min="100000" max="3000000" step="50000" value={r.budget} onChange={(e) => up("budget")(+e.target.value)} /></Field>
+            <Field label={`Rendement recherché : ${String(r.rendement).replace(".", ",")} %`}><input type="range" min="4" max="10" step="0.1" value={r.rendement} onChange={(e) => up("rendement")(+e.target.value)} /></Field>
+            <Choix label="Secteur" options={SECTEURS} value={r.secteur} onChange={up("secteur")} />
+            <div className="pair">
+              <Choix label="Financement" options={FINANCEMENT} value={r.financement} onChange={up("financement")} />
+              <Choix label="Vous achetez" options={ACHETEUR} value={r.acheteur} onChange={up("acheteur")} />
             </div>
-          ) : (
-            <>
-              <Field label="Typologie recherchée"><select style={ui.input} value={r.type} onChange={(e) => up("type", e.target.value)}>{Object.entries(ASSETS).map(([k, a]) => <option key={k} value={k}>{a.label}</option>)}</select></Field>
-              <Field label={`Budget maximum : ${fmtE(r.budget)}`}><input type="range" min="100000" max="3000000" step="50000" value={r.budget} onChange={(e) => up("budget", +e.target.value)} style={{ width: "100%", accentColor: C.blue }} /></Field>
-              <Field label={`Rendement net visé : ${r.rendement.toString().replace(".", ",")} %`}><input type="range" min="3" max="10" step="0.1" value={r.rendement} onChange={(e) => up("rendement", +e.target.value)} style={{ width: "100%", accentColor: C.blue }} /></Field>
-              <Field label="Secteur"><select style={ui.input} value={r.secteur} onChange={(e) => up("secteur", e.target.value)}>{Object.entries(SECTEURS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-              <Field label="Adresse e-mail"><input style={ui.input} value={r.email} onChange={(e) => up("email", e.target.value)} placeholder="vous@societe.fr" /></Field>
-              <Field label="Téléphone"><input style={ui.input} value={r.tel} onChange={(e) => up("tel", e.target.value)} placeholder="06 …" /></Field>
-              <button onClick={submit} disabled={!r.email} style={{ width: "100%", border: "none", borderRadius: 10, padding: "13px", background: C.blue, color: "#fff", fontWeight: 700, fontSize: 15, cursor: r.email ? "pointer" : "default", opacity: r.email ? 1 : 0.6, fontFamily: "inherit" }}>Recevoir les actifs correspondants</button>
-            </>
-          )}
+            <label className="check"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />Je m'engage à garder confidentielles les informations reçues et à ne contacter ni le locataire ni le propriétaire.</label>
+          </LeadForm>
         </div>
-
-        <div>
-          <div style={{ fontSize: 13, fontWeight: 700, color: C.inkSoft, marginBottom: 10 }}>APERÇU — actifs en portefeuille</div>
-          <div style={{ display: "grid", gap: 12 }}>
-            {SEEDS.map((s) => (
-              <div key={s.t} style={{ ...ui.card, display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
-                <div style={{ flex: 1, minWidth: 180 }}><div style={{ fontWeight: 700 }}>{s.t}</div><div style={{ fontSize: 13, color: C.inkSoft }}>{s.s} · {s.note}</div></div>
-                <div style={{ textAlign: "right" }}><div style={{ fontFamily: "'IBM Plex Mono',monospace", fontWeight: 800, fontSize: 18 }}>{s.p}</div><div style={{ fontFamily: "'IBM Plex Mono',monospace", color: C.bronzeDeep, fontWeight: 700, fontSize: 13 }}>rendt {s.r}</div></div>
-              </div>
-            ))}
+        <div className="stack">
+          {ACTIFS.length ? ACTIFS.map((a) => <Actif key={a.ref} a={a} onChoisir={up("ref")} />) : (
+            <div className="card"><h3>Aucun actif publié à ce jour</h3><p className="soft">Les actifs sont d'abord proposés aux investisseurs dont les critères correspondent. Nous n'affichons ici que des biens réellement sous mandat.</p></div>
+          )}
+          <div className="card"><h3>Ce que contient chaque dossier</h3>
+            <ul className="todo"><li><strong>Le bail, lu et résumé</strong><span className="soft">Échéances, indexation, charges, travaux à la charge de chacun.</span></li><li><strong>Le rendement après charges</strong><span className="soft">Calculé sur les montants réels, non sur le loyer affiché seul.</span></li><li><strong>La position du locataire</strong><span className="soft">Historique de paiement et situation au regard de son droit de préférence.</span></li></ul>
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

@@ -1,7 +1,7 @@
 /* ============================================================================
    src/lib/fiscalite.js — Fiscalité de cession (source unique)
    Trois régimes : détention directe IR · société IS · exploitant 151 septies B.
-   Barèmes 2025/26 (config.js). fiscalIR() sert aussi le signal d'arbitrage.
+   Barèmes 2026 (config.js). fiscalIR() sert aussi le signal d'arbitrage.
    ========================================================================== */
 
 import { FISCAL } from "./config";
@@ -38,13 +38,16 @@ export function surtaxe(pv) {
 }
 
 /* 1) Détention directe / SCI à l'IR */
-export function calcIR({ prixVente, prixAchat, frais = 0, travaux = 0, annees = 0, psRate = FISCAL.psRate }) {
-  const base = Math.max(0, prixVente - prixAchat - frais - travaux);
+export function calcIR({ prixVente, prixAchat, frais = 0, travaux = 0, annees = 0, psRate = FISCAL.psRate, bati = true }) {
+  // Le cédant retient le plus favorable entre le réel et le forfait légal.
+  const fraisRetenus = Math.max(frais, prixAchat * FISCAL.forfaitFrais);
+  const travauxRetenus = bati && annees > 5 ? Math.max(travaux, prixAchat * FISCAL.forfaitTravaux) : travaux;
+  const base = Math.max(0, prixVente - prixAchat - fraisRetenus - travauxRetenus);
   const { abIR, abPS } = abattementsIR(annees);
   const baseIR = base * (1 - abIR), basePS = base * (1 - abPS);
   const ir = baseIR * FISCAL.irRate, ps = basePS * psRate, sur = surtaxe(baseIR);
   const impot = ir + ps + sur;
-  return { regime: "ir", base, abIR, abPS, baseIR, basePS, ir, ps, sur, impot, net: prixVente - impot, taux: base > 0 ? impot / base : 0 };
+  return { regime: "ir", fraisRetenus, travauxRetenus, base, abIR, abPS, baseIR, basePS, ir, ps, sur, impot, net: prixVente - impot, taux: base > 0 ? impot / base : 0 };
 }
 
 /* 2) Société à l'IS (+ distribution dividendes PFU) */
@@ -61,7 +64,7 @@ export function calcIS({ prixVente, prixAchat, amort = 0, distribuer = true }) {
 }
 
 /* 3) Exploitant — murs à l'actif (151 septies B) */
-export function calcExploitant({ prixVente, prixAchat, amort = 0, annees = 0, tmi = 0.30, psRate = FISCAL.psRate }) {
+export function calcExploitant({ prixVente, prixAchat, amort = 0, annees = 0, tmi = 0.30, psRate = FISCAL.psPro }) {
   const vnc = Math.max(0, prixAchat - amort);
   const pvTot = Math.max(0, prixVente - vnc);
   const pvCT = Math.min(pvTot, amort);
@@ -72,4 +75,14 @@ export function calcExploitant({ prixVente, prixAchat, amort = 0, annees = 0, tm
   const impotLT = baseLT * (FISCAL.ltRate + psRate);
   const impot = impotCT + impotLT;
   return { regime: "exp", vnc, base: pvTot, pvCT, pvLT, abLT, impotCT, impotLT, impot, net: prixVente - impot, taux: pvTot > 0 ? impot / pvTot : 0 };
+}
+
+/* Produit net de cession : prix − imposition − capital restant dû − mainlevée */
+export function produitNet(situation, prixVente, { bati = true, distribuer = true, tmi = 0.30 } = {}) {
+  const n = (k) => +situation[k] || 0;
+  if (!n("prixAchat")) return null; // sans prix d'acquisition, aucun calcul honnête
+  const p = { prixVente, prixAchat: n("prixAchat"), frais: n("frais"), travaux: n("travaux"), annees: n("annees"), amort: n("amort"), bati, distribuer, tmi };
+  const r = situation.regime === "is" ? calcIS(p) : situation.regime === "exploitant" ? calcExploitant(p) : calcIR(p);
+  const crd = n("crd"), mainlevee = crd > 0 ? FISCAL.mainleveeForfait : 0;
+  return { ...r, crd, mainlevee, produit: r.net - crd - mainlevee };
 }

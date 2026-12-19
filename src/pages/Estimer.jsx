@@ -1,166 +1,108 @@
 /* ============================================================================
-   src/pages/Estimer.jsx — Page d'estimation (premier maillon du dossier)
-   Lit/écrit le `bien` dans le dossier, interroge la DVF, calcule l'estimation
-   et la stocke. La valeur produite alimentera l'arbitrage et la fiscalité.
-   (Primitives UI inline ; à extraire vers components/ui.jsx en Phase 2.)
+   src/pages/Estimer.jsx — Parcours en trois étapes → /bilan
+   Adresse pré-remplissable depuis un courrier :
+   /estimer?ref=A123&type=murs&commune=35238&secteur=centre&surface=95&loyer=24000
+   (ne jamais y placer de nom ni d'adresse)
    ========================================================================== */
-
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useDossier } from "../store/dossier";
 import { estimate } from "../lib/estimation";
 import { fetchDvf } from "../lib/dvf";
-import {
-  ASSETS, SECTEURS, ETATS, EMPLACEMENT, EMPL_SENS, COVENANT, BAIL, VETUSTE, CHARGES, RISQUES, COMMUNES,
-} from "../lib/referentiel";
-import { fmtE, fmtPct, fmtBps, fmtNum } from "../lib/format";
-import { C, mono, serif, ui } from "../theme";
+import { memoriserRef } from "../lib/lead";
+import { usePageMeta } from "../lib/seo";
+import { ASSETS, SECTEURS, ETATS, EMPLACEMENT, EMPL_SENS, COVENANT, BAIL, VETUSTE, CHARGES, RISQUES, COMMUNES, CESSION } from "../lib/referentiel";
+import { Bouton, Choix, Hero, Nombre } from "../components/ui";
 
-const CONF = { elevee: { c: C.good, l: "Confiance élevée" }, moyenne: { c: C.warn, l: "Confiance moyenne" }, faible: { c: C.bad, l: "Confiance faible" } };
-
-function Field({ label, children, hint }) {
-  return <div style={{ marginBottom: 12 }}><label style={ui.label}>{label}</label>{children}{hint && <div style={{ fontSize: 11, color: C.inkSoft, marginTop: 3, lineHeight: 1.4 }}>{hint}</div>}</div>;
-}
-function Btn({ children, onClick, variant = "primary", disabled, full }) {
-  const v = variant === "primary" ? { background: C.blue, color: "#fff" } : variant === "dark" ? { background: C.navy, color: "#fff" } : { background: "transparent", color: C.blue, border: `1.5px solid ${C.blue}` };
-  return <button onClick={onClick} disabled={disabled} style={{ border: "none", borderRadius: 10, padding: "12px 18px", fontWeight: 700, fontSize: 14.5, cursor: disabled ? "default" : "pointer", fontFamily: "inherit", width: full ? "100%" : "auto", opacity: disabled ? 0.6 : 1, ...v }}>{children}</button>;
-}
+const ETAPES = ["L'actif", "Le bail", "Votre situation"];
+const REGIMES = { particulier: "En nom propre ou SCI à l'impôt sur le revenu", is: "Société à l'impôt sur les sociétés", exploitant: "Murs inscrits à l'actif de mon entreprise" };
 
 export default function Estimer() {
-  const { dossier, setBien, setEstimation } = useDossier();
-  const navigate = useNavigate();
-  const f = dossier.bien;
-  const r = dossier.estimation;
-  const [loading, setLoading] = useState(false);
-  const up = (k, v) => setBien({ [k]: v });
-  const sensLow = (EMPL_SENS[f.asset] ?? 1) < 0.5;
-  const income = ASSETS[f.asset].income;
+  usePageMeta("Estimer des murs commerciaux à Rennes", "Estimez vos murs commerciaux, bureaux ou locaux d'activité à Rennes : valeur au rendement, loyer de marché, droit de préférence et produit net.", { path: "/estimer" });
+  const { dossier, setBien, setSituation, setEstimation } = useDossier();
+  const b = dossier.bien, s = dossier.situation;
+  const [etape, setEtape] = useState(0);
+  const [erreur, setErreur] = useState("");
+  const [calcul, setCalcul] = useState(false);
+  const [params] = useSearchParams();
+  const naviguer = useNavigate();
+  const up = (k) => (v) => { setErreur(""); setBien({ [k]: v }); };
+  const us = (k) => (v) => setSituation({ [k]: v });
+  const revenu = ASSETS[b.asset].income;
 
-  const run = async () => {
-    setLoading(true);
-    const dvf = income ? await fetchDvf(f.asset, f.secteur, f.commune) : null;
-    setEstimation(estimate(f, dvf));
-    setLoading(false);
+  useEffect(() => {
+    memoriserRef(params.get("ref"));
+    const p = {}, get = (k) => params.get(k);
+    if (ASSETS[get("type")]) p.asset = get("type");
+    if (COMMUNES[get("commune")]) p.commune = get("commune");
+    if (SECTEURS[get("secteur")]) p.secteur = get("secteur");
+    if (+get("surface") > 0) p.surface = +get("surface");
+    if (+get("loyer") > 0) { p.loyerHTHC = +get("loyer"); p.occupe = true; }
+    if (Object.keys(p).length) setBien(p);
+  }, []); // eslint-disable-line
+
+  const suivant = async () => {
+    if (etape === 0 && !(+b.surface > 0)) return setErreur("Indiquez la surface pour continuer.");
+    if (etape === 1 && revenu && b.occupe && !(+b.loyerHTHC > 0)) return setErreur("Indiquez le loyer annuel, ou choisissez « Vacant ».");
+    setErreur("");
+    if (etape < 2) { setEtape(etape + 1 === 1 && !revenu ? 2 : etape + 1); window.scrollTo(0, 0); return; }
+    setCalcul(true);
+    const dvf = revenu ? await fetchDvf(b.commune) : null;
+    setEstimation(estimate(b, dvf));
+    naviguer("/bilan");
   };
 
-  const dvf = r?.dvf;
-  const conf = dvf && CONF[dvf.confiance];
-  const ecartBps = r && r.mode === "income" ? Math.round((r.tauxAjuste - r.tauxBase) * 10000) : 0;
-
   return (
-    <div style={{ background: C.paper, minHeight: "100vh", fontFamily: "'DM Sans',system-ui,sans-serif", color: C.ink }}>
-      <div style={{ background: `linear-gradient(160deg,${C.navy},${C.navy2})`, color: "#fff", padding: "34px 20px 40px" }}>
-        <div style={{ maxWidth: 1020, margin: "0 auto" }}>
-          <span style={{ color: C.bronze, fontSize: 12, letterSpacing: 2, textTransform: "uppercase", fontWeight: 700 }}>Estimation au rendement · immobilier d'entreprise</span>
-          <h1 style={{ ...serif, fontWeight: 400, fontSize: "clamp(24px,4vw,38px)", margin: "10px 0 6px", lineHeight: 1.1 }}>Une valorisation conduite comme en expertise</h1>
-          <p style={{ color: "#c4cee0", maxWidth: 640, fontSize: 15.5, lineHeight: 1.5, margin: 0 }}>Renseignez l'actif. Le moteur établit la valeur, restitue le taux point de base par point de base, et la conserve pour l'arbitrage et la fiscalité.</p>
-        </div>
-      </div>
-
-      <div style={{ maxWidth: 1020, margin: "0 auto", padding: "26px 20px 70px", display: "grid", gridTemplateColumns: "minmax(300px,400px) 1fr", gap: 24, alignItems: "start" }}>
-        {/* Formulaire (lié au dossier) */}
-        <div style={{ display: "grid", gap: 14 }}>
-          <div style={ui.card}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: C.bronzeDeep, letterSpacing: 1, textTransform: "uppercase", marginBottom: 12 }}>L'actif</div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-              <Field label="Classe d'actif"><select style={ui.input} value={f.asset} onChange={(e) => up("asset", e.target.value)}>{Object.entries(ASSETS).map(([k, a]) => <option key={k} value={k}>{a.label}</option>)}</select></Field>
-              <Field label="Secteur"><select style={ui.input} value={f.secteur} onChange={(e) => up("secteur", e.target.value)}>{Object.entries(SECTEURS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-              <Field label="Commune (DVF)"><select style={ui.input} value={f.commune} onChange={(e) => up("commune", e.target.value)}>{Object.entries(COMMUNES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-              <Field label="Surface (m²)"><input style={ui.input} type="number" value={f.surface} onChange={(e) => up("surface", +e.target.value)} /></Field>
-              <Field label="État"><select style={ui.input} value={f.etat} onChange={(e) => up("etat", e.target.value)}>{Object.entries(ETATS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}</select></Field>
+    <>
+      <Hero titre="Votre bilan de cession en trois étapes"><p>Comptez deux minutes. Munissez-vous du loyer annuel et, si possible, du prix d'acquisition.</p></Hero>
+      <div className="wrap narrow body">
+        <ol className="steps" aria-label="Étapes">{ETAPES.map((t, i) => <li key={t} className={i === etape ? "on" : i < etape ? "done" : ""} aria-current={i === etape ? "step" : undefined}>{i + 1}. {t}</li>)}</ol>
+        <div className="card">
+          {etape === 0 && <>
+            <div className="pair">
+              <Choix label="Classe d'actif" options={ASSETS} value={b.asset} onChange={up("asset")} />
+              <Nombre label="Surface (m²)" value={b.surface} onChange={up("surface")} placeholder="Ex. : 95" />
+              <Choix label="Commune" options={COMMUNES} value={b.commune} onChange={up("commune")} />
+              <Choix label="Secteur" options={SECTEURS} value={b.secteur} onChange={up("secteur")} />
             </div>
-            <Field label="Emplacement" hint={sensLow ? "Facteur secondaire pour cette classe d'actif : effet amorti." : "Déterminant en commerce : artère piétonne ≠ rue de report."}>
-              <select style={ui.input} value={f.emplacement} onChange={(e) => up("emplacement", e.target.value)}>{Object.entries(EMPLACEMENT).map(([k, e2]) => <option key={k} value={k}>{e2.label}</option>)}</select>
-            </Field>
+            {(EMPL_SENS[b.asset] ?? 1) >= 0.45 && <Choix label="Emplacement" hint="Pour un commerce, c'est le premier facteur de valeur." options={EMPLACEMENT} value={b.emplacement} onChange={up("emplacement")} />}
+            <Choix label="État général" options={ETATS} value={b.etat} onChange={up("etat")} />
+            {revenu && <details style={{ marginBottom: 14 }}><summary>Préciser l'état technique et les risques</summary><div style={{ paddingTop: 10 }}>
+              <Choix label="État technique" options={VETUSTE} value={b.vetuste} onChange={up("vetuste")} />
+              <Choix label="Risques recensés" options={RISQUES} value={b.risques} onChange={up("risques")} />
+            </div></details>}
+          </>}
+
+          {etape === 1 && <>
+            <Choix label="Occupation" options={{ 1: "Loué", 0: "Vacant" }} value={b.occupe ? "1" : "0"} onChange={(v) => up("occupe")(v === "1")} />
+            {b.occupe && <>
+              <Nombre label="Loyer annuel hors taxes et hors charges (€)" hint={+b.loyerHTHC > 0 ? `Soit ${Math.round(b.loyerHTHC / 12).toLocaleString("fr-FR")} € par mois.` : "Douze fois le loyer mensuel."} value={b.loyerHTHC} onChange={up("loyerHTHC")} placeholder="Ex. : 24 000" />
+              <Choix label="Votre locataire" options={COVENANT} value={b.covenant} onChange={up("covenant")} />
+              <Choix label="Type de bail" options={BAIL} value={b.bail} onChange={up("bail")} />
+              <Nombre label="Années restantes avant la prochaine échéance ferme" hint="Date à laquelle le locataire peut donner congé." value={b.bailFerme} onChange={up("bailFerme")} />
+              <Choix label="Charges et taxe foncière" options={CHARGES} value={b.charges} onChange={up("charges")} />
+            </>}
+          </>}
+
+          {etape === 2 && <>
+            {revenu && b.occupe && <Choix label="Que souhaitez-vous vendre ?" hint="La réponse détermine si votre locataire est prioritaire." options={CESSION} value={b.cession} onChange={up("cession")} />}
+            <Choix label="Mode de détention" options={REGIMES} value={s.regime} onChange={us("regime")} />
+            <p className="note" style={{ marginBottom: 14 }}>Les champs suivants sont facultatifs. Ils servent à calculer votre produit net et restent sur votre appareil : ils ne nous sont pas transmis.</p>
+            <div className="pair">
+              <Nombre label="Prix d'acquisition (€)" value={s.prixAchat} onChange={us("prixAchat")} />
+              <Nombre label="Durée de détention (années)" value={s.annees} onChange={us("annees")} />
+              <Nombre label="Capital restant dû (€)" value={s.crd} onChange={us("crd")} />
+              {s.regime !== "particulier" && <Nombre label="Amortissements pratiqués (€)" value={s.amort} onChange={us("amort")} />}
+            </div>
+          </>}
+
+          <div role="alert">{erreur && <div className="note bad" style={{ marginBottom: 14 }}>{erreur}</div>}</div>
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            {etape > 0 ? <Bouton kind="line" onClick={() => setEtape(etape === 2 && !revenu ? 0 : etape - 1)}>Retour</Bouton> : <span />}
+            <Bouton kind="gold" onClick={suivant} disabled={calcul}>{calcul ? "Calcul en cours…" : etape < 2 ? "Continuer" : "Voir mon bilan"}</Bouton>
           </div>
-
-          {income && (
-            <div style={ui.card}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: C.bronzeDeep, letterSpacing: 1, textTransform: "uppercase", marginBottom: 12 }}>Situation locative</div>
-              <Field label="Statut"><select style={ui.input} value={f.occupe ? "1" : "0"} onChange={(e) => up("occupe", e.target.value === "1")}><option value="1">Loué</option><option value="0">Vacant</option></select></Field>
-              {f.occupe && (
-                <>
-                  <Field label="Loyer annuel HT HC (€)"><input style={ui.input} type="number" value={f.loyerHTHC} onChange={(e) => up("loyerHTHC", +e.target.value)} /></Field>
-                  <Field label="Qualité de la signature locative"><select style={ui.input} value={f.covenant} onChange={(e) => up("covenant", e.target.value)}>{Object.entries(COVENANT).map(([k, c]) => <option key={k} value={k}>{c.label}</option>)}</select></Field>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                    <Field label="Type de bail"><select style={ui.input} value={f.bail} onChange={(e) => up("bail", e.target.value)}>{Object.entries(BAIL).map(([k, b]) => <option key={k} value={k}>{b.short}</option>)}</select></Field>
-                    <Field label="Durée ferme (ans)"><input style={ui.input} type="number" value={f.bailFerme} onChange={(e) => up("bailFerme", +e.target.value)} /></Field>
-                  </div>
-                  <Field label="Répartition des charges"><select style={ui.input} value={f.charges} onChange={(e) => up("charges", e.target.value)}>{Object.entries(CHARGES).map(([k, c]) => <option key={k} value={k}>{c.label}</option>)}</select></Field>
-                </>
-              )}
-            </div>
-          )}
-
-          {income && (
-            <div style={ui.card}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: C.bronzeDeep, letterSpacing: 1, textTransform: "uppercase", marginBottom: 12 }}>État technique & risques</div>
-              <Field label="Vétusté technique"><select style={ui.input} value={f.vetuste} onChange={(e) => up("vetuste", e.target.value)}>{Object.entries(VETUSTE).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></Field>
-              <Field label="État des risques (ERP)"><select style={ui.input} value={f.risques} onChange={(e) => up("risques", e.target.value)}>{Object.entries(RISQUES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></Field>
-            </div>
-          )}
-
-          <Btn full onClick={run} disabled={loading}>{loading ? "Estimation en cours…" : "Estimer l'actif"}</Btn>
-        </div>
-
-        {/* Résultat */}
-        <div style={{ display: "grid", gap: 16 }}>
-          {!r ? (
-            <div style={{ ...ui.card, textAlign: "center", padding: "60px 24px", color: C.inkSoft }}>
-              <div style={{ ...mono, fontSize: 26, color: C.line }}>loyer ÷ taux · comparables DVF</div>
-              <p style={{ marginTop: 14 }}>Renseignez l'actif, puis lancez l'estimation.</p>
-            </div>
-          ) : (
-            <>
-              <div style={{ background: C.navy, color: "#fff", borderRadius: 16, padding: 24 }}>
-                <div style={{ fontSize: 12, color: "#92a1bd", letterSpacing: 1, textTransform: "uppercase", marginBottom: 8 }}>Valeur vénale estimée — {ASSETS[f.asset].label}</div>
-                <div style={{ ...mono, fontSize: "clamp(26px,5vw,40px)", fontWeight: 700, lineHeight: 1 }}>{fmtE(r.low)} <span style={{ color: C.bronze, fontWeight: 400 }}>–</span> {fmtE(r.high)}</div>
-                <div style={{ ...mono, fontSize: 13.5, color: "#92a1bd", marginTop: 8 }}>centrale {fmtE(r.central)}{r.mode === "income" && <> · taux implicite <span style={{ color: C.bronze }}>{fmtPct(r.rendementImplicite)}</span></>}</div>
-              </div>
-
-              {r.mode === "income" && (
-                <div style={ui.card}>
-                  <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 12 }}>Construction du taux de capitalisation</div>
-                  <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: `1px solid ${C.line}` }}>
-                    <span style={{ fontSize: 13.5, color: C.inkSoft }}>Taux de référence</span>
-                    <span style={{ ...mono, fontSize: 14, fontWeight: 700 }}>{fmtPct(r.tauxBase)}</span>
-                  </div>
-                  {r.adj.map((a, i) => (
-                    <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: `1px solid ${C.line}` }}>
-                      <span style={{ fontSize: 13.5, color: C.inkSoft, textTransform: "capitalize" }}>{a.label}</span>
-                      <span style={{ ...mono, fontSize: 14, fontWeight: 700, color: a.bps < 0 ? C.good : C.bad }}>{fmtBps(a.bps)}</span>
-                    </div>
-                  ))}
-                  <div style={{ display: "flex", justifyContent: "space-between", padding: "12px 0 2px" }}>
-                    <span style={{ fontSize: 14.5, fontWeight: 800 }}>Taux retenu</span>
-                    <span style={{ ...mono, fontSize: 20, fontWeight: 800, color: C.blue }}>{fmtPct(r.tauxAjuste)}</span>
-                  </div>
-                  {ecartBps !== 0 && <div style={{ marginTop: 10, fontSize: 12.5, color: C.inkSoft, lineHeight: 1.5, background: C.paper, borderRadius: 8, padding: "10px 12px" }}>{ecartBps < 0 ? `Profil compressant le taux de ${Math.abs(ecartBps)} pb : valorisation au-dessus de la référence du secteur.` : `Profil de risque élargissant le taux de ${ecartBps} pb : décote par rapport à la référence.`}</div>}
-                </div>
-              )}
-
-              {dvf && (
-                <div style={ui.card}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
-                    <div style={{ fontWeight: 700, fontSize: 14.5 }}>Comparables DVF — {COMMUNES[f.commune]}</div>
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <span style={{ background: conf.c, color: "#fff", fontSize: 11, fontWeight: 700, padding: "3px 9px", borderRadius: 99 }}>{conf.l}</span>
-                      <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 9px", borderRadius: 99, background: dvf.source === "demo" ? "#f0ead9" : "#e3f1ea", color: dvf.source === "demo" ? C.bronzeDeep : C.good }}>{dvf.source === "demo" ? "démonstration" : "DGFiP"}</span>
-                    </div>
-                  </div>
-                  <div style={{ ...mono, fontSize: 13, color: C.inkSoft }}>médiane <b style={{ color: C.ink }}>{fmtNum(dvf.prixM2.median)} €/m²</b> · Q1–Q3 {fmtNum(dvf.prixM2.q1)}–{fmtNum(dvf.prixM2.q3)} · {dvf.echantillon.retenu} mutations · pondérée {Math.round(r.wDvf * 100)} %</div>
-                </div>
-              )}
-
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                <Btn variant="dark" onClick={() => navigate("/arbitrage")}>Analyser l'arbitrage →</Btn>
-                <Btn variant="outline" onClick={() => navigate("/fiscalite")}>Simuler la fiscalité de cession →</Btn>
-              </div>
-              <p style={{ fontSize: 12, color: C.inkSoft, lineHeight: 1.5 }}>La valeur est conservée dans votre dossier : l'arbitrage et la fiscalité s'appuient sur cette estimation, sans ressaisie.</p>
-            </>
-          )}
         </div>
       </div>
-    </div>
+    </>
   );
 }

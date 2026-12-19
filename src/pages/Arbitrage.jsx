@@ -10,6 +10,7 @@ import { computeArbitrage, BUCKETS } from "../lib/arbitrage";
 import { ARBITRAGE_CONFIG } from "../lib/config";
 import { ASSETS, DPE } from "../lib/referentiel";
 import { fmtE, fmtPct } from "../lib/format";
+import { usePageMeta } from "../lib/seo";
 import { C, mono, serif, ui } from "../theme";
 
 function Field({ label, children }) { return <div style={{ marginBottom: 12 }}><label style={ui.label}>{label}</label>{children}</div>; }
@@ -45,6 +46,7 @@ function DimBar({ d }) {
 }
 
 export default function Arbitrage() {
+  usePageMeta("Conserver ou vendre", "Indice d'arbitrage de votre actif.", { path: "/arbitrage", noindex: true });
   const { dossier, setSituation } = useDossier();
   const { bien, estimation: estim, situation } = dossier;
   const up = (k, v) => setSituation({ [k]: v });
@@ -76,15 +78,15 @@ export default function Arbitrage() {
         </div>
       </div>
 
-      <div style={{ maxWidth: 1020, margin: "0 auto", padding: "26px 20px 70px", display: "grid", gridTemplateColumns: "minmax(290px,360px) 1fr", gap: 24, alignItems: "start" }}>
+      <div style={{ maxWidth: 1020, margin: "0 auto", padding: "26px 20px 70px" }} className="cols">
         <div style={ui.card}>
           <div style={{ background: C.navy, color: "#fff", borderRadius: 11, padding: "13px 15px", marginBottom: 14 }}>
-            <div style={{ fontSize: 11, color: "#92a1bd", letterSpacing: 1, textTransform: "uppercase" }}>🔒 Valeur du dossier</div>
+            <div style={{ fontSize: 11, color: "#b9c7d4", letterSpacing: 1, textTransform: "uppercase" }}>Valeur du dossier</div>
             <div style={{ ...mono, fontSize: 24, fontWeight: 700 }}>{fmtE(estim.central)}</div>
-            <div style={{ ...mono, fontSize: 11.5, color: "#92a1bd" }}>{ASSETS[bien.asset].label} · taux implicite {fmtPct(estim.rendementImplicite)}</div>
+            <div style={{ ...mono, fontSize: 11.5, color: "#b9c7d4" }}>{ASSETS[bien.asset].label} · taux implicite {fmtPct(estim.rendementImplicite)}</div>
           </div>
           <div style={{ fontSize: 12, fontWeight: 700, color: C.bronzeDeep, letterSpacing: 1, textTransform: "uppercase", marginBottom: 10 }}>Votre situation</div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: 10, alignItems: "end" }}>
             <Field label="Régime"><select style={ui.input} value={situation.regime} onChange={(e) => up("regime", e.target.value)}><option value="particulier">Détention directe (IR)</option><option value="is">Société (IS)</option></select></Field>
             <Field label="Détention (ans)"><input style={ui.input} type="number" value={situation.annees} onChange={(e) => up("annees", +e.target.value)} /></Field>
             <Field label="Prix d'acquisition (€)"><input style={ui.input} type="number" value={situation.prixAchat} onChange={(e) => up("prixAchat", +e.target.value)} /></Field>
@@ -97,7 +99,7 @@ export default function Arbitrage() {
           <Link to="/fiscalite" style={{ display: "block", textAlign: "center", marginTop: 8, background: "transparent", color: C.blue, border: `1.5px solid ${C.blue}`, padding: "11px", borderRadius: 10, textDecoration: "none", fontWeight: 700, fontSize: 14 }}>Simuler la fiscalité de cession →</Link>
         </div>
 
-        <div style={{ display: "grid", gap: 16 }}>
+        <div className="stack">
           <div style={{ ...ui.card, borderTop: `4px solid ${b.color}`, display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}>
             <Gauge indice={res.indice} bucket={res.bucket} th={th} />
             <div style={{ flex: 1, minWidth: 200 }}>
@@ -108,7 +110,7 @@ export default function Arbitrage() {
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(105px,1fr))", gap: 1, background: C.line, border: `1px solid ${C.line}`, borderRadius: 12, overflow: "hidden" }}>
-            {[["Valeur", fmtE(estim.central)], ["Valorisation acquise", fmtPct(res.diag.gain, 1)], ["LTV", fmtPct(res.diag.ltv, 1)], ["Rendt f. propres", fmtPct(res.diag.roe, 1)], ["Rendt net", fmtPct(res.diag.yieldNet, 1)]].map(([l, v]) => (
+            {[["Valeur", fmtE(estim.central)], ["Valorisation acquise", +situation.prixAchat ? fmtPct(res.diag.gain, 1) : "—"], ["LTV", fmtPct(res.diag.ltv, 1)], ["Rendt f. propres", fmtPct(res.diag.roe, 1)], ["Rendt net", fmtPct(res.diag.yieldNet, 1)]].map(([l, v]) => (
               <div key={l} style={{ background: "#fff", padding: "12px 13px" }}><div style={{ fontSize: 11, color: C.inkSoft, marginBottom: 4 }}>{l}</div><div style={{ ...mono, fontSize: 15, fontWeight: 700 }}>{v}</div></div>
             ))}
           </div>
@@ -125,7 +127,7 @@ export default function Arbitrage() {
             {res.dims.map((d) => <DimBar key={d.key} d={d} />)}
           </div>
 
-          <p style={{ fontSize: 12, color: C.inkSoft, lineHeight: 1.5 }}>Indice indicatif (calibrage RDE). La fiscalité doit être validée par votre notaire et votre expert-comptable.</p>
+          <p style={{ fontSize: 12, color: C.inkSoft, lineHeight: 1.5 }}>Indice indicatif. La fiscalité doit être validée par votre notaire et votre expert-comptable.</p>
         </div>
       </div>
     </div>

@@ -1,61 +1,24 @@
-/* ============================================================================
-   src/pages/RendezVous.jsx — Prise de rendez-vous
-   Soumission → capture lead (liste RDV Brevo) + conversion GTM rdv_pris.
-   ========================================================================== */
-
+/* src/pages/RendezVous.jsx — Demande de rendez-vous */
 import { useState } from "react";
-import { captureLead } from "../lib/lead";
-import { C, serif, ui } from "../theme";
+import { IDENTITE } from "../lib/identite";
+import { usePageMeta } from "../lib/seo";
+import { Choix, Field, Hero } from "../components/ui";
+import LeadForm from "../components/LeadForm";
 
-function Field({ label, children }) { return <div style={{ marginBottom: 12 }}><label style={ui.label}>{label}</label>{children}</div>; }
+const OBJET = { estimation: "Je souhaite un avis de valeur", vente: "Je souhaite céder un actif", achat: "Je souhaite investir", autre: "Autre question" };
 
 export default function RendezVous() {
-  const [f, setF] = useState({ nom: "", email: "", tel: "", type: "estimation", msg: "" });
-  const [sent, setSent] = useState(false);
-  const up = (k, v) => setF((s) => ({ ...s, [k]: v }));
-
-  const submit = async () => {
-    if (!f.email) return;
-    await captureLead({ type: "rdv", email: f.email, nom: f.nom, tel: f.tel, payload: { OBJET: f.type, MESSAGE: f.msg } });
-    setSent(true);
-  };
-
+  usePageMeta("Prendre rendez-vous à Rennes", "Échangez avec un conseiller en murs commerciaux, au bureau à Rennes ou par téléphone.", { path: "/rendez-vous" });
+  const [f, setF] = useState({ objet: "estimation", msg: "" });
   return (
-    <div style={{ background: C.paper, minHeight: "100vh", fontFamily: "'DM Sans',system-ui,sans-serif", color: C.ink }}>
-      <div style={{ maxWidth: 640, margin: "0 auto", padding: "34px 20px 70px" }}>
-        <span style={{ color: C.bronzeDeep, fontSize: 12, letterSpacing: 1.5, textTransform: "uppercase", fontWeight: 700 }}>Expertise humaine</span>
-        <h1 style={{ ...serif, fontWeight: 400, fontSize: "clamp(24px,4vw,34px)", margin: "10px 0 6px" }}>Rencontrez un conseiller</h1>
-        <p style={{ color: C.inkSoft, margin: "0 0 22px" }}>Vingt ans de marché, 800 transactions. Une partie représentée à la fois — jamais les deux. Bureau au 3 rue de Robien, 35000 Rennes.</p>
-
-        <div style={ui.card}>
-          {sent ? (
-            <div style={{ textAlign: "center", padding: "24px 6px" }}>
-              <div style={{ fontSize: 44 }}>✓</div>
-              <h3 style={{ margin: "8px 0" }}>Demande transmise</h3>
-              <p style={{ color: C.inkSoft }}>Un conseiller vous recontacte sous 24 heures ouvrées pour convenir du rendez-vous.</p>
-              <button onClick={() => setSent(false)} style={{ border: `1.5px solid ${C.blue}`, background: "transparent", color: C.blue, borderRadius: 10, padding: "10px 18px", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>Nouvelle demande</button>
-            </div>
-          ) : (
-            <>
-              <Field label="Vous êtes">
-                <select style={ui.input} value={f.type} onChange={(e) => up("type", e.target.value)}>
-                  <option value="estimation">Cédant — je souhaite une estimation / un avis de valeur</option>
-                  <option value="visite">Cédant — je souhaite une visite de l'actif</option>
-                  <option value="acheteur">Investisseur — je recherche un actif</option>
-                </select>
-              </Field>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-                <Field label="Nom"><input style={ui.input} value={f.nom} onChange={(e) => up("nom", e.target.value)} /></Field>
-                <Field label="Téléphone"><input style={ui.input} value={f.tel} onChange={(e) => up("tel", e.target.value)} /></Field>
-              </div>
-              <Field label="Adresse e-mail"><input style={ui.input} value={f.email} onChange={(e) => up("email", e.target.value)} /></Field>
-              <Field label="Votre projet"><textarea style={{ ...ui.input, minHeight: 80, resize: "vertical" }} value={f.msg} onChange={(e) => up("msg", e.target.value)} placeholder="Adresse, typologie, échéance…" /></Field>
-              <button onClick={submit} disabled={!f.email} style={{ width: "100%", border: "none", borderRadius: 10, padding: "13px", background: C.blue, color: "#fff", fontWeight: 700, fontSize: 15, cursor: f.email ? "pointer" : "default", opacity: f.email ? 1 : 0.6, fontFamily: "inherit" }}>Demander un rendez-vous</button>
-              <p style={{ fontSize: 12, color: C.inkSoft, marginTop: 10, textAlign: "center" }}>Réponse sous 24 h · Honoraires cédant 0 €</p>
-            </>
-          )}
-        </div>
-      </div>
-    </div>
+    <>
+      <Hero titre="Prendre rendez-vous"><p>Au bureau, {IDENTITE.adresse}, ou par téléphone au <a href={"tel:" + IDENTITE.telLien} style={{ color: "var(--gold)" }}>{IDENTITE.tel}</a>.</p></Hero>
+      <div className="wrap narrow body"><div className="card">
+        <LeadForm type="rdv" bouton="Demander un rendez-vous" succes="Un conseiller vous rappelle pour fixer la date." payload={{ OBJET: OBJET[f.objet], MESSAGE: f.msg }}>
+          <Choix label="Objet" options={OBJET} value={f.objet} onChange={(v) => setF((s) => ({ ...s, objet: v }))} />
+          <Field label="Votre projet (facultatif)"><textarea value={f.msg} onChange={(e) => setF((s) => ({ ...s, msg: e.target.value }))} placeholder="Type d'actif, commune, échéance…" /></Field>
+        </LeadForm>
+      </div></div>
+    </>
   );
 }
