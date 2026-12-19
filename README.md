@@ -5,8 +5,8 @@ rendement, niveau du loyer, droit de préférence du locataire, produit net.
 
 ## Avant la mise en ligne
 
-1. **Compléter `src/lib/identite.js`** : directeur de la publication, et vérifier
-   que le barème et le médiateur repris de rivedroite.immo sont à jour.
+1. **`src/lib/identite.js`** : mentions complètes (directeur de la publication, barème
+   et médiateur confirmés le 19/12/2026). À mettre à jour si rivedroite.immo change.
 2. **Netlify → Environment variables** : `BREVO_API_KEY`, `BREVO_LIST_ENTREPRISE`,
    `BREVO_LIST_RDV`, `NOTIFY_EMAIL`, `SENDER_EMAIL` (expéditeur validé dans Brevo),
    `ANTHROPIC_API_KEY`, `VITE_DVF_WORKER_URL`. Facultatif : `VITE_GTM_ID`.

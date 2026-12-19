@@ -12,7 +12,7 @@ export const IDENTITE = {
   siren: "499 313 138",
   rcs: "Rennes",
   tva: "FR48 499 313 138",
-  directeur: null,    // directeur de la publication : nom tel qu'inscrit au registre
+  directeur: "Yonathan Sourigon",
   adresse: "3 rue de Robien, 35000 Rennes",
   tel: "02 79 93 00 11",
   telLien: "+33279930011",
