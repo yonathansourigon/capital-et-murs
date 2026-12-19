@@ -7,11 +7,13 @@
 import { MARCHE } from "../data/marche";
 
 /* RÈGLE : le rendement d'un actif doit dépasser le taux de financement.
-   Valeur centrale : au moins crédit + 2,5 points. Haut de fourchette : au moins
-   crédit + 2 points. Le taux de crédit vient de src/data/marche.js : l'actualiser
+   Valeur retenue : crédit + 2,5 points pour un actif ordinaire, jusqu'à + 2 points
+   pour les meilleurs (emplacement, locataire, bail, état). Passage progressif : la
+   marge de 2 points est atteinte quand ces critères abaissent le taux d'au moins
+   `decotePleine`. Haut de fourchette : jamais moins de crédit + 2 points. Le taux de crédit vient de src/data/marche.js : l'actualiser
    déplace automatiquement le plancher. Rendement ACTE EN MAINS = loyer HT HC /
    (prix net vendeur + frais d'acte + honoraires TTC), voir acquisition.js. */
-export const PRIME_FINANCEMENT = { credit: MARCHE.credit.v, central: 0.025, minimum: 0.02 };
+export const PRIME_FINANCEMENT = { credit: MARCHE.credit.v, central: 0.025, minimum: 0.02, decotePleine: 0.01 };
 
 /* Frais d'acte dans l'ancien : droits de mutation 6,32 % en Ille-et-Vilaine (taux
    départemental de 5 %), sécurité immobilière 0,10 %, notaire et débours. */

@@ -25,3 +25,5 @@ export const quantile = (sorted, q) => {
 
 /* Fourchette : arrondie à 5 000 € pour ne pas afficher une fausse précision */
 export const arrondi = (n, pas = 5000) => Math.round(n / pas) * pas;
+/* Haut de fourchette : vers le bas, pour ne jamais afficher un prix au-delà du plafond */
+export const arrondiBas = (n, pas = 1000) => Math.floor(n / pas) * pas;

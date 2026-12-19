@@ -12,7 +12,7 @@ import { estimate } from "../lib/estimation";
 import { MARCHE } from "../data/marche";
 import { produitNet } from "../lib/fiscalite";
 import { ASSETS, COMMUNES, BAIL, COVENANT } from "../lib/referentiel";
-import { arrondi, fmtBps, fmtE, fmtNum, fmtPct } from "../lib/format";
+import { arrondi, arrondiBas, fmtBps, fmtE, fmtNum, fmtPct } from "../lib/format";
 import { usePageMeta } from "../lib/seo";
 import { Bouton, Field, Hero, Lignes } from "../components/ui";
 import Notes from "../components/Notes";
@@ -50,21 +50,21 @@ export default function Bilan() {
         <div className="stack">
           <section className="value">
             <div className="sub">Valeur estimée</div>
-            <div className="big num"><span className="nw">{fmtE(arrondi(r.low))}</span> à <span className="nw">{fmtE(arrondi(r.high))}</span></div>
-            <div className="sub">Prix net vendeur · valeur centrale {fmtE(r.central)}{revenu && <> · rendement {fmtPct(r.rendementImplicite, 1)} hors frais</>}</div>
+            <div className="big num"><span className="nw">{fmtE(arrondi(r.low, 1000))}</span> à <span className="nw">{fmtE(arrondiBas(r.high))}</span></div>
+            <div className="sub">Prix net vendeur · valeur retenue {fmtE(arrondiBas(r.central))}{revenu && <> · rendement {fmtPct(r.rendementImplicite, 1)} hors frais</>}</div>
             <a className="btn gold noprint mobile" style={{ marginTop: 16 }} href="#avis" onClick={(e) => { e.preventDefault(); document.getElementById("avis").scrollIntoView({ behavior: "smooth" }); }}>Faire confirmer ce prix</a>
           </section>
 
           {revenu && <section className="card">
             <h3>Comment cette valeur est construite</h3>
             <Lignes rows={[["Taux de référence du secteur", fmtPct(r.tauxBase)], ...r.adj.map((x) => [x.label.charAt(0).toUpperCase() + x.label.slice(1), fmtBps(x.bps)]), ["Taux retenu", fmtPct(r.tauxAjuste), "total"], b.occupe && ["Rendement acte en mains", fmtPct(r.rendementActe)], b.occupe && ["Écart avec le crédit (" + fmtPct(PRIME_FINANCEMENT.credit, 1) + ")", "+" + pts(r.prime)]]} />
-            <p className="small soft" style={{ marginTop: 10 }}>100 pb = 1 point de taux. Un taux plus bas augmente la valeur. {b.occupe && `Le rendement acte en mains ajoute au prix les frais d'acte et les honoraires. Un investisseur l'attend au moins 2 à 2,5 points au-dessus du taux de son crédit : l'estimation respecte toujours cet écart.`} {r.wDvf > 0 ? `Corroboré par ${r.dvf.echantillon.retenu} ventes réelles de locaux professionnels${r.dvf.bande ? " de surface comparable" : ""} dans la commune (source DGFiP, ${r.dvf.periode}).` : r.dvfEcartee ? "Les ventes publiques de la commune mélangent des locaux trop différents du vôtre : elles n'ont pas été retenues." : "Les ventes réelles de la commune n'ont pas pu être consultées : l'estimation repose sur le rendement et nos références de marché."}</p>
+            <p className="small soft" style={{ marginTop: 10 }}>100 pb = 1 point de taux. Un taux plus bas augmente la valeur. {b.occupe && `Le rendement acte en mains ajoute au prix les frais d'acte et les honoraires. Un investisseur l'attend au-dessus du taux de son crédit, d'au moins 2 points pour les meilleurs actifs et 2,5 points pour les autres. Écart minimal retenu pour le vôtre : ${(r.primeExigee * 100).toFixed(2).replace(/0$/, "").replace(/\.0?$/, "").replace(".", ",")} points.`} {r.wDvf > 0 ? `Corroboré par ${r.dvf.echantillon.retenu} ventes réelles de locaux professionnels${r.dvf.bande ? " de surface comparable" : ""} dans la commune (source DGFiP, ${r.dvf.periode}).` : r.dvfEcartee ? "Les ventes publiques de la commune mélangent des locaux trop différents du vôtre : elles n'ont pas été retenues." : "Les ventes réelles de la commune n'ont pas pu être consultées : l'estimation repose sur le rendement et nos références de marché."}</p>
           </section>}
 
           {revenu && <section className="card">
             <h3>Si les taux de crédit évoluent</h3>
             <Lignes rows={[[-0.01, "Crédit en baisse d'un point"], [0, "Crédit actuel"], [0.01, "Crédit en hausse d'un point"]].map(([d, l]) => [`${l} (${fmtPct(PRIME_FINANCEMENT.credit + d, 1)})`, fmtE(Math.round(estimate(b, r.dvf, PRIME_FINANCEMENT.credit + d).central / 1000) * 1000)])} />
-            <p className="small soft" style={{ marginTop: 10 }}>Valeur centrale, toutes choses égales par ailleurs. Cette estimation vaut pour les taux de crédit actuels ({MARCHE.credit.source}) : elle est à refaire s'ils bougent. Simulation fondée sur une répercussion partielle du crédit sur les prix, sans descendre sous l'écart exigé par les investisseurs.</p>
+            <p className="small soft" style={{ marginTop: 10 }}>Valeur retenue, toutes choses égales par ailleurs. Cette estimation vaut pour les taux de crédit actuels ({MARCHE.credit.source}) : elle est à refaire s'ils bougent. Simulation fondée sur une répercussion partielle du crédit sur les prix, sans descendre sous l'écart exigé par les investisseurs.</p>
           </section>}
 
           {loyer && <section className="card">
@@ -83,7 +83,7 @@ export default function Bilan() {
           <section className="card">
             <h3>Ce qu'il vous restera</h3>
             {net ? <>
-              <Lignes rows={[["Prix retenu (valeur centrale)", fmtE(r.central)], ["Imposition estimée", "− " + fmtE(net.impot)], net.crd > 0 && ["Capital restant dû", "− " + fmtE(net.crd)], net.mainlevee > 0 && ["Mainlevée (forfait)", "− " + fmtE(net.mainlevee)], ["Produit net de cession", fmtE(net.produit), "total"]]} />
+              <Lignes rows={[["Prix retenu", fmtE(r.central)], ["Imposition estimée", "− " + fmtE(net.impot)], net.crd > 0 && ["Capital restant dû", "− " + fmtE(net.crd)], net.mainlevee > 0 && ["Mainlevée (forfait)", "− " + fmtE(net.mainlevee)], ["Produit net de cession", fmtE(net.produit), "total"]]} />
               <p className="small soft" style={{ marginTop: 10 }}>Hypothèse : {REGIME[s.regime]}, {s.annees} ans de détention{s.regime === "particulier" && revenu ? ", frais et travaux au forfait légal lorsqu'il est plus favorable" : ""}. Hors honoraires. À valider par votre notaire ou votre expert-comptable.</p>
               <div className="row noprint" style={{ marginTop: 14 }}><Bouton to="/fiscalite" kind="line">Comparer les régimes</Bouton>{revenu && <Bouton to="/arbitrage" kind="line">Conserver ou vendre ?</Bouton>}</div>
             </> : <p className="soft">Indiquez votre prix d'acquisition pour calculer l'imposition et votre produit net. <Link to="/estimer">Compléter le dossier</Link></p>}

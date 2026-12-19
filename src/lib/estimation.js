@@ -72,7 +72,10 @@ export function estimate(bien, dvf = null, credit = PRIME_FINANCEMENT.credit) {
   const abatt = bien.occupe ? 1 : VALUATION.abattVacant;
 
   /* ---- Plancher : le rendement acte en mains couvre le crédit et la prime exigée ---- */
-  const prixPlafond = prixPourBudget(loyerRetenu / (credit + PRIME_FINANCEMENT.central));
+  // Plus la qualité abaisse le taux de référence, plus la marge exigée se rapproche du minimum
+  const decote = -adj.reduce((s, x) => s + x.bps, 0) + derive;
+  const primeExigee = PRIME_FINANCEMENT.central - (PRIME_FINANCEMENT.central - PRIME_FINANCEMENT.minimum) * clamp(decote / PRIME_FINANCEMENT.decotePleine, 0, 1);
+  const prixPlafond = prixPourBudget(loyerRetenu / (credit + primeExigee));
   const plancher = prixPlafond > 0 ? loyerRetenu / prixPlafond : tauxAjuste;
   if (tauxAjuste < plancher) {
     adj.push({ label: "plancher lié au taux de crédit", bps: plancher - tauxAjuste });
@@ -103,8 +106,8 @@ export function estimate(bien, dvf = null, credit = PRIME_FINANCEMENT.credit) {
 
   return {
     mode: "income",
-    central, low: central * (1 - f), high: bien.occupe ? Math.min(central * (1 + f), prixPourBudget(loyerRetenu / (credit + PRIME_FINANCEMENT.minimum))) : central * (1 + f),
-    plancher, rendementActe: central > 0 ? loyerRetenu / acteEnMains(central) : 0, prime: central > 0 ? loyerRetenu / acteEnMains(central) - credit : 0,
+    central, low: central * (1 - f), high: bien.occupe ? Math.max(central, Math.min(central * (1 + f), prixPourBudget(loyerRetenu / (credit + PRIME_FINANCEMENT.minimum)))) : central * (1 + f),
+    plancher, primeExigee, rendementActe: central > 0 ? loyerRetenu / acteEnMains(central) : 0, prime: central > 0 ? loyerRetenu / acteEnMains(central) - credit : 0,
     valRevenu, valComp, compTheo, compDvf, wDvf, dvfEcartee: !!mediane && coherence === 0, marge: f,
     loyerRetenu, loyerMarche, loyerM2, prixTheo,
     tauxBase, tauxAjuste, adj,

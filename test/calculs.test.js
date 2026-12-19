@@ -159,13 +159,13 @@ test("calage : annonces et ventes rennaises, écart moyen sous 10 %", () => {
   assert.ok(Math.abs(refs.reduce((a, b) => a + b) / refs.length) < 0.10); refs.forEach((e) => assert.ok(Math.abs(e) < 0.25));
 });
 
-test("règle : rendement toujours supérieur au crédit de 2,5 points (2 en haut de fourchette)", () => {
+test("règle : rendement toujours supérieur au crédit de 2 à 2,5 points, acte en mains", () => {
   const C = PRIME_FINANCEMENT.credit; let n = 0, plancher = 0;
   for (const asset of Object.keys(ASSETS).filter((k) => ASSETS[k].income)) for (const secteur of Object.keys(SECTEURS)) for (const emplacement of Object.keys(EMPLACEMENT))
     for (const covenant of Object.keys(COVENANT)) for (const bail of Object.keys(BAIL)) for (const bailFerme of [0, 4, 12]) for (const surface of [20, 100, 900]) for (const loyerHTHC of [4000, 30000, 200000])
       for (const dvf of [null, { confiance: "elevee", prixM2: { median: 6000 } }]) {
         const r = estimate(bien({ asset, secteur, emplacement, covenant, bail, bailFerme, surface, loyerHTHC, charges: "net", vetuste: "recent", etat: "neuf" }), dvf);
-        assert.ok(loyerHTHC / acteEnMains(r.central) >= C + 0.025 - 1e-9 && loyerHTHC / acteEnMains(r.high) >= C + 0.02 - 1e-9 && r.tauxAjuste >= C + 0.025 - 1e-9 && r.low < r.central && r.central <= r.high);
+        assert.ok(loyerHTHC / acteEnMains(r.central) >= C + r.primeExigee - 1e-9 && r.primeExigee >= 0.02 - 1e-9 && r.primeExigee <= 0.025 + 1e-9 && loyerHTHC / acteEnMains(r.high) >= C + 0.02 - 1e-9 && r.tauxAjuste >= C + r.primeExigee - 1e-9 && r.low < r.central && r.central <= r.high);
         n++; if (r.adj.some((x) => x.label.startsWith("plancher"))) plancher++;
       }
   console.log("combinaisons", n, "plancher actif", plancher);
@@ -176,8 +176,8 @@ test("les estimations suivent le taux de crédit, sans jamais passer sous l'éca
     const b = bien({ asset: "murs", occupe, secteur, emplacement, surface: 80, loyerHTHC: 20000 });
     const v = [0.02, 0.028, 0.038, 0.048, 0.058].map((c) => {
       const r = estimate(b, null, c);
-      assert.ok(r.tauxAjuste >= c + 0.025 - 1e-9);
-      if (occupe) assert.ok(20000 / acteEnMains(r.central) >= c + 0.025 - 1e-9);
+      assert.ok(r.tauxAjuste >= c + r.primeExigee - 1e-9);
+      if (occupe) assert.ok(20000 / acteEnMains(r.central) >= c + r.primeExigee - 1e-9);
       return r.central;
     });
     for (let i = 1; i < v.length; i++) assert.ok(v[i] < v[i - 1]);
@@ -193,4 +193,13 @@ test("acte en mains : frais d'acte et honoraires du barème, réciproque exacte"
     for (const k of [1, 0.999, 0.97, 0.8]) assert.ok(acteEnMains(p * k) <= t + 1e-6);
     assert.ok(prixPourBudget(t + 1) > p);
   }
+});
+
+test("marge exigée : 2,5 points pour un actif ordinaire, 2 pour les meilleurs, progressive entre les deux", () => {
+  const m = (x) => estimate(bien({ asset: "murs", secteur: "centre", surface: 80, loyerHTHC: 30000, emplacement: "n2", covenant: "bon_indep", bail: "classique", bailFerme: 3, charges: "standard", vetuste: "standard", risques: "aucun", ...x }));
+  const ordinaire = m({}), moyen = m({ emplacement: "n1bis", covenant: "national" }), n1 = m({ emplacement: "n1" }), meilleur = m({ emplacement: "n1", covenant: "national" });
+  proche(ordinaire.primeExigee, 0.025, 1e-9); proche(moyen.primeExigee, 0.0225, 1e-9); proche(meilleur.primeExigee, 0.02, 1e-9);
+  assert.ok(ordinaire.central < moyen.central && moyen.central < n1.central && n1.central < meilleur.central);
+  proche(m({ emplacement: "n1", covenant: "national", risques: "pollution" }).primeExigee, 0.0245, 1e-9); // un défaut annule l'avantage
+  proche(m({ covenant: "fragile" }).primeExigee, 0.025, 1e-9);
 });
