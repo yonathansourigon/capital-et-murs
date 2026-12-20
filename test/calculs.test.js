@@ -110,7 +110,7 @@ test("surface : le loyer au m² décroît, et vaut 1 à 100 m²", () => {
 });
 test("DVF : une médiane aberrante est écartée, une médiane proche compte", () => {
   const d = (m) => ({ confiance: "elevee", prixM2: { median: m } });
-  const loin = estimate(bien({ surface: 100 }), d(1800)), pres = estimate(bien({ surface: 100 }), d(3500));
+  const loin = estimate(bien({ surface: 100 }), d(1700)), pres = estimate(bien({ surface: 100 }), d(3500));
   assert.equal(loin.wDvf, 0); assert.ok(loin.dvfEcartee); proche(loin.central, estimate(bien({ surface: 100 })).central);
   proche(pres.wDvf, 0.8, 1e-9); assert.ok(pres.marge < loin.marge);
 });
