@@ -9,8 +9,9 @@
    ========================================================================== */
 export const MIN_MENU = 3;
 export const VENTES = [
-  { titre: "Deux bâtiments commerciaux", lieu: "Cesson-Sévigné, rue de Rennes", surface: 890, etat: "loué", prix: 1325000, annee: 2025, note: "Deux locataires en place, sur un terrain de 2 442 m²." },
+  { titre: "Deux bâtiments commerciaux", lieu: "Cesson-Sévigné", surface: 890, etat: "loué", prix: 1325000, annee: 2025, note: "Deux locataires en place, sur un terrain de plus de 2 000 m²." },
   { titre: "Local commercial", lieu: "Rennes, République et les Quais", surface: 57, etat: "libre", prix: 303500, note: "Vitrine sur axe passant, avec un sous-sol, dans un immeuble en pierre de taille." },
+  { titre: "Petit immeuble commercial", lieu: "Rennes, centre historique", surface: 21, etat: "loué", annee: 2025, note: "Vendu en pleine propriété, avec son locataire en place." },
   { titre: "Plateau de bureaux", lieu: "Cesson-Sévigné", surface: 670, etat: "libre", prix: 1000000, note: "Rez-de-chaussée, avec 32 places de stationnement." },
   { titre: "Bureaux sur cour", lieu: "Rennes, République", surface: 55, etat: "libre", note: "Dans la cour intérieure d'un immeuble en pierre de taille, avec un garage." },
   { titre: "Bureaux", lieu: "Cesson-Sévigné, centre", surface: 88, etat: "libre", prix: 171520, note: "Premier étage, travaux à prévoir." },
