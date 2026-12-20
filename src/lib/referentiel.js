@@ -10,6 +10,7 @@ export const ASSETS = {
   murs: { label: "Murs commerciaux", income: true, pressure: 45, note: "marché sélectif, signatures de qualité recherchées",
     // Taux : 4 annonces au centre de 6,9 à 7,9 % et un ensemble loué à Cesson vers 7,9 % (loyer ÷ prix
     // hors honoraires). Ce sont des prix demandés : + 0,25 point pour la négociation. Périphérie à vérifier.
+    // Couronne : 8,0 % confirmé par cette vente de Cesson, signée en 2025 à 7,9 % du prix net vendeur.
     // Prix (100 m², emplacement n°2) : calés le 19/12/2026 sur 278 ventes réelles, voir data/locaux.js.
     // Loyers hors centre relevés (150 → 180, 90 → 120) : les anciens donnaient des valeurs 20 à 30 % sous
     // les ventes réelles. Recoupés avec deux baux en place (Jacques-Cartier, Cesson) ; périphérie à vérifier.
