@@ -1,4 +1,5 @@
 /* src/pages/Investisseurs.jsx — Critères de recherche + actifs sous mandat */
+import Commercialisons from "../components/Commercialisons";
 import { useState } from "react";
 import { ACTIFS } from "../data/actifs";
 import { ASSETS, SECTEURS } from "../lib/referentiel";
@@ -69,6 +70,7 @@ export default function Investisseurs() {
           </div>
         </div>
       </div>
+      <div className="wrap" style={{ paddingBottom: 60 }}><Commercialisons acheteur onChoisir={(t) => setR((s) => ({ ...s, type: t, ref: "" }))} /></div>
     </>
   );
 }

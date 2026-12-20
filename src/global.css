@@ -94,3 +94,5 @@ details.detail>summary::after{content:"+";font-size:22px;line-height:1;color:var
 details.detail[open]>summary{margin-bottom:12px}
 details.detail[open]>summary::after{content:"−"}
 @media print{details.detail>summary::after{display:none}}
+a.card.type{display:block;color:inherit;text-decoration:none}a.card.type:hover{border-color:var(--gold)}a.card.type .lien{display:inline-block;margin-top:10px;font-weight:700;color:var(--blue)}
+@media(min-width:620px){.tiles.trois-col{grid-template-columns:1fr 1fr}}@media(min-width:960px){.tiles.trois-col{grid-template-columns:1fr 1fr 1fr}}
