@@ -247,3 +247,10 @@ test("ventes comparables : seulement là où l'échantillon est pertinent", () =
   assert.equal(ventesComparables({ asset: "murs", commune: "35238", secteur: "centre", surface: 600 }), null);
   assert.equal(ventesComparables({ asset: "entrepot", commune: "35238", secteur: "centre", surface: 100 }), null);
 });
+
+test("bureaux : trois ventes de l'agence retrouvées à 10 % près", () => {
+  for (const [b, net] of [[{ secteur: "secondaire", surface: 670 }, 943400], [{ secteur: "secondaire", surface: 88, etat: "renover" }, 160000], [{ secteur: "centre", surface: 55 }, 175000]]) {
+    const v = estimate(bien({ asset: "bureaux", emplacement: "n2", occupe: false, ...b })).central;
+    assert.ok(Math.abs(v / net - 1) < 0.1, `${b.surface} m² : ${Math.round(v)} pour ${net}`);
+  }
+});

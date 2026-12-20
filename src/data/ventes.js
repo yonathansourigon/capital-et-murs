@@ -9,5 +9,8 @@
    ========================================================================== */
 export const MIN_MENU = 3;
 export const VENTES = [
-  { titre: "Local commercial", lieu: "Rennes, République", surface: 63, etat: "libre", prix: 303500, note: "Rez-de-chaussée et sous-sol, dans un immeuble en pierre de taille." },
+  { titre: "Local commercial", lieu: "Rennes, République et les Quais", surface: 57, etat: "libre", prix: 303500, note: "Vitrine sur axe passant, avec un sous-sol, dans un immeuble en pierre de taille." },
+  { titre: "Plateau de bureaux", lieu: "Cesson-Sévigné", surface: 670, etat: "libre", prix: 1000000, note: "Rez-de-chaussée, avec 32 places de stationnement." },
+  { titre: "Bureaux sur cour", lieu: "Rennes, République", surface: 55, etat: "libre", note: "Dans la cour intérieure d'un immeuble en pierre de taille, avec un garage." },
+  { titre: "Bureaux", lieu: "Cesson-Sévigné, centre", surface: 88, etat: "libre", prix: 171520, note: "Premier étage, travaux à prévoir." },
 ];

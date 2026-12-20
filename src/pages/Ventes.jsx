@@ -8,7 +8,7 @@ export default function Ventes() {
   usePageMeta("Murs commerciaux vendus à Rennes", "Exemples de locaux commerciaux, loués ou libres, vendus par l'agence à Rennes et dans sa métropole.", { path: "/ventes", noindex: VENTES.length < MIN_MENU });
   return (
     <>
-      <Hero titre="Ventes réalisées"><p>Des locaux vendus par l'agence, loués ou libres. Par discrétion, les adresses et les noms ne sont pas publiés.</p></Hero>
+      <Hero titre="Ventes réalisées"><p>Des locaux et des bureaux vendus par l'agence. Par discrétion, les adresses et les noms ne sont pas publiés.</p></Hero>
       <div className="wrap body stack" style={{ gap: 30 }}>
         <div className="tiles">{VENTES.map((v, i) => <Vente key={i} v={v} />)}</div>
         <div><Bouton to="/estimer" kind="gold">Estimer mes murs</Bouton></div>

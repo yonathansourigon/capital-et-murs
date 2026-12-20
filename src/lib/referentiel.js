@@ -28,8 +28,8 @@ export const ASSETS = {
 
 export const SECTEURS = {
   centre: "Centre / EuroRennes / hyper-centre",
-  secondaire: "Autres quartiers de Rennes / 1re couronne (Cesson, La Courrouze, ViaSilva)",
-  peripherie: "Périphérie / zones d'activité (St-Jacques, Vern, Pacé…)",
+  secondaire: "Autres quartiers de Rennes / 1re couronne (Cesson et ses zones d'activité, La Courrouze, ViaSilva)",
+  peripherie: "Périphérie et ses zones d'activité (St-Jacques, Vern, Pacé…)",
 };
 
 export const ETATS = {
@@ -40,7 +40,7 @@ export const ETATS = {
 
 /* Emplacement commercial : ajuste le taux + le loyer + le prix de référence */
 export const EMPLACEMENT = {
-  n1: { label: "N°1 · artère principale piétonne", short: "emplacement n°1", capBps: -0.0075, loyerMult: 1.35, prixMult: 1.30 },
+  n1: { label: "N°1 · artère principale, piétonne ou très passante", short: "emplacement n°1", capBps: -0.0075, loyerMult: 1.35, prixMult: 1.30 },
   n1bis: { label: "N°1 bis · rue commerçante de report", short: "emplacement n°1 bis", capBps: -0.0025, loyerMult: 1.12, prixMult: 1.10 },
   n2: { label: "N°2 · rue commerçante ordinaire", short: "emplacement n°2", capBps: 0, loyerMult: 1.0, prixMult: 1.0 },
   n3: { label: "N°3 · rue périphérique / flux diffus", short: "emplacement n°3", capBps: 0.0075, loyerMult: 0.78, prixMult: 0.82 },
