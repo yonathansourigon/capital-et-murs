@@ -49,7 +49,7 @@ export function Confidentialite() {
     <Page titre="Confidentialité">
       <h2>Ce que nous recevons</h2>
       <p>Les calculs du bilan s'effectuent sur votre appareil. Seule la commune est transmise au service qui consulte les ventes publiques. Vos données de situation personnelle (prix d'acquisition, prêt) ne nous sont pas envoyées.</p>
-      <p>Lorsque vous nous écrivez, nous recevons vos coordonnées, les caractéristiques de l'actif ou vos critères de recherche. Si vous utilisez l'assistant, vos questions sont transmises à Anthropic, qui produit la réponse : n'y inscrivez pas de données personnelles.</p>
+      <p>Lorsque vous nous écrivez ou demandez votre bilan par e-mail, nous recevons vos coordonnées, les caractéristiques de l'actif et les montants du bilan, ou vos critères de recherche. Le prix d'achat et le prêt n'en font pas partie : seul le montant net qui en résulte figure dans le bilan envoyé. Si vous utilisez l'assistant, vos questions sont transmises à Anthropic, qui produit la réponse : n'y inscrivez pas de données personnelles.</p>
       <h2>Pourquoi et combien de temps</h2>
       <p>Ces informations servent à répondre à votre demande, sur la base des démarches précontractuelles que vous engagez. Elles sont conservées trois ans après notre dernier échange, sauf obligation légale plus longue liée à un mandat.</p>
       <h2>Qui y a accès</h2>

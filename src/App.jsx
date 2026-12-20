@@ -14,6 +14,7 @@ import Assistant from "./pages/Assistant";
 import Immeuble from "./pages/Immeuble";
 import LocalVide from "./pages/LocalVide";
 import Ventes from "./pages/Ventes";
+import Prix from "./pages/Prix";
 import RendezVous from "./pages/RendezVous";
 import { Confidentialite, Honoraires, MentionsLegales } from "./pages/Legal";
 
@@ -37,6 +38,7 @@ export default function App() {
             <Route path="/immeuble" element={<Immeuble />} />
             <Route path="/local-vide" element={<LocalVide />} />
             <Route path="/ventes" element={<Ventes />} />
+            <Route path="/prix-murs-commerciaux-rennes" element={<Prix />} />
             <Route path="/assistant" element={<Assistant />} />
             <Route path="/rendez-vous" element={<RendezVous />} />
             <Route path="/honoraires" element={<Honoraires />} />

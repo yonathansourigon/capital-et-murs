@@ -7,7 +7,7 @@
 
 import { pushEvent } from "./tracking";
 
-const EVENT = { investisseur: "lead_email_soumis", cedant: "lead_email_soumis", bilan: "lead_email_soumis", rdv: "rdv_pris" };
+const EVENT = { investisseur: "lead_email_soumis", cedant: "lead_email_soumis", bilan: "lead_email_soumis", envoi_bilan: "bilan_envoye", rdv: "rdv_pris" };
 const REF = "cm_ref";
 
 /* Référence de courrier : /estimer?ref=A123 → rattache la demande au courrier */
@@ -16,12 +16,12 @@ export function lireRef() { try { return sessionStorage.getItem(REF) || ""; } ca
 
 export const emailValide = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e || "").trim());
 
-export async function captureLead({ type, email, nom = "", tel = "", payload = {}, site = "" }) {
+export async function captureLead({ type, email, nom = "", tel = "", payload = {}, site = "", bilan }) {
   try {
     const r = await fetch("/.netlify/functions/lead", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type, email: email.trim(), nom, tel, site, ref: lireRef(), page: location.pathname, payload }),
+      body: JSON.stringify({ type, email: email.trim(), nom, tel, site, ref: lireRef(), page: location.pathname, payload, ...(bilan ? { bilan } : {}) }),
     });
     if (!r.ok) return false;
     pushEvent({ event: EVENT[type] || "lead_email_soumis", lead_type: type });

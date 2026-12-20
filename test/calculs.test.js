@@ -11,7 +11,7 @@ import { PRIME_FINANCEMENT, SENSIBILITE_CREDIT } from "../src/lib/config";
 import { CREDIT_ACTUEL, CREDIT_CALAGE, SERIE, VENTES_CALAGE, creditAnnee, creditSelonDuree } from "../src/data/credit";
 import { estimerImmeuble, prioritesImmeuble } from "../src/lib/immeuble";
 import { VENTES_LOCAUX, ventesComparables } from "../src/data/locaux";
-import { handler as lead, telE164 } from "../netlify/functions/lead";
+import { handler as lead, telE164, bilanEmail } from "../netlify/functions/lead";
 import { handler as assistant, nettoyer } from "../netlify/functions/assistant";
 
 const bien = (p) => ({ ...DEFAULT_BIEN, surface: 95, loyerHTHC: 24000, ...p });
@@ -307,4 +307,26 @@ test("série du crédit : effectifs conformes aux ventes, niveaux plausibles", (
 test("taux du crédit selon la durée : 3,8 % sur 15 ans, 4,1 % sur 20 ans", () => {
   assert.deepEqual([10, 15, "", 20, 25].map(creditSelonDuree), [0.038, 0.038, 0.038, 0.041, 0.041]);
   proche(creditSelonDuree(18), 0.0398, 1e-9); assert.equal(PRIME_FINANCEMENT.credit, 0.038);
+});
+
+test("bilan par e-mail : modèle fixe, seulement des montants vérifiés", async () => {
+  process.env.NOTIFY_EMAIL = "a@x.fr"; process.env.SENDER_EMAIL = "b@x.fr";
+  const bilan = { asset: "murs", commune: "35238", secteur: "centre", surface: 60, occupe: true, loyer: 15000, low: 179000, high: 218000, central: 198000, rendement: 0.0758, loyerRef: 16613, pref: "oui", net: 151234, taux1: 179000 };
+  const m = bilanEmail(bilan, "<b>Ana</b>");
+  assert.ok(m.subject === "Votre bilan : Murs commerciaux, 60 m² à Rennes" && m.html.includes("&lt;b&gt;Ana") && !m.html.includes("<b>Ana"));
+  assert.ok(m.html.includes("198") && m.html.includes("prioritaire") && m.html.includes("/estimer?type=murs&commune=35238&secteur=centre&surface=60&loyer=15000"));
+  for (const x of [{ asset: "<script>" }, { commune: "75056" }, { low: "abc" }, { central: 500000 }, { surface: 0 }, { secteur: "x" }]) assert.equal(bilanEmail({ ...bilan, ...x }), null);
+  assert.ok(!bilanEmail({ ...bilan, pref: "<img>" }).html.includes("<img>"));
+  const appels = [];
+  const r = await avec(async (u, o) => { appels.push([u, JSON.parse(o.body)]); return new Response("{}", { status: 201 }); },
+    () => lead(post({ type: "envoi_bilan", email: "proprio@d.fr", nom: "Ana", bilan, payload: { VALEUR: 198000 } })));
+  assert.equal(r.statusCode, 200);
+  const mails = appels.filter(([u]) => u.includes("smtp")).map(([, b]) => b);
+  assert.equal(mails.length, 2); assert.ok(mails.some((x) => x.to[0].email === "proprio@d.fr" && x.replyTo.email === "a@x.fr") && mails.some((x) => x.to[0].email === "a@x.fr"));
+  // une seule fois par quart d'heure, et refus d'un bilan incomplet
+  assert.equal((await avec(async () => new Response("{}", { status: 201 }), () => lead(post({ type: "envoi_bilan", email: "proprio@d.fr", bilan })))).statusCode, 429);
+  assert.equal((await lead(post({ type: "envoi_bilan", email: "autre@d.fr", bilan: { asset: "murs" } }))).statusCode, 400);
+  // envoi au visiteur en panne : échec annoncé, même si le contact est enregistré
+  const r2 = await avec(async (u) => new Response("{}", { status: u.includes("smtp") ? 500 : 201 }), () => lead(post({ type: "envoi_bilan", email: "x@d.fr", bilan })));
+  assert.equal(r2.statusCode, 502);
 });

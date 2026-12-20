@@ -1,4 +1,5 @@
 /* src/pages/Accueil.jsx — Page d'accueil : le propriétaire d'abord, l'acheteur ensuite */
+import { Link } from "react-router-dom";
 import { MIN_MENU, VENTES } from "../data/ventes";
 import { usePageMeta } from "../lib/seo";
 import { Bouton, Hero } from "../components/ui";
@@ -22,7 +23,7 @@ export default function Accueil() {
           <Bouton to="/immeuble" kind="ghost">Vendre un immeuble</Bouton>
           <Bouton to="/local-vide" kind="ghost">Mon local est vide</Bouton>
         </div>
-        <p className="small" style={{ marginTop: 14 }}>Gratuit, sans inscription, résultat immédiat.</p>
+        <p className="small" style={{ marginTop: 14 }}>Gratuit, sans inscription, résultat immédiat. <Link to="/prix-murs-commerciaux-rennes" style={{ color: "var(--gold)" }}>Voir les prix à Rennes</Link></p>
       </Hero>
 
       <div className="wrap body stack" style={{ gap: 44 }}>

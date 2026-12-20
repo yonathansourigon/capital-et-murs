@@ -85,3 +85,12 @@ details summary{cursor:pointer;font-weight:600;padding:6px 0;color:var(--blue)}
 .lines dd,.notes-l .num,td.num,tbody.num td,.trois b{white-space:nowrap}tbody.num td:first-child{white-space:normal;font-family:'DM Sans',sans-serif}.pair{align-items:end}
 @media(max-width:560px){th,td{padding:9px 4px;font-size:14px}}
 @media(min-width:860px){.tiles.deux{grid-template-columns:1fr 1fr}}
+
+/* Blocs repliables du bilan */
+details.detail>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0;color:inherit}
+details.detail>summary::-webkit-details-marker{display:none}
+details.detail>summary h3{margin:0}
+details.detail>summary::after{content:"+";font-size:22px;line-height:1;color:var(--blue);flex:none}
+details.detail[open]>summary{margin-bottom:12px}
+details.detail[open]>summary::after{content:"−"}
+@media print{details.detail>summary::after{display:none}}
