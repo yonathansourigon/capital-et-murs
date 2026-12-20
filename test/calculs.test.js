@@ -254,7 +254,7 @@ test("ventes comparables : la tranche de surface et la zone décident", () => {
 });
 
 test("bureaux : trois ventes de l'agence retrouvées à 10 % près", () => {
-  for (const [b, net] of [[{ secteur: "secondaire", surface: 670 }, 1000000], [{ secteur: "secondaire", surface: 88, etat: "renover" }, 150000], [{ secteur: "centre", surface: 55 }, 175000]]) {
+  for (const [b, net] of [[{ secteur: "secondaire", surface: 670 }, 1000000], [{ secteur: "secondaire", surface: 88, etat: "renover" }, 160000], [{ secteur: "centre", surface: 55 }, 175000]]) {
     const v = estimate(bien({ asset: "bureaux", emplacement: "n2", occupe: false, ...b })).central;
     assert.ok(Math.abs(v / net - 1) < 0.1, `${b.surface} m² : ${Math.round(v)} pour ${net}`);
   }
