@@ -9,7 +9,7 @@ rendement, niveau du loyer, droit de préférence du locataire, produit net.
    et médiateur confirmés le 19/12/2026). À mettre à jour si rivedroite.immo change.
 2. **Netlify → Environment variables** : `BREVO_API_KEY`, `BREVO_LIST_ENTREPRISE`,
    `BREVO_LIST_RDV`, `NOTIFY_EMAIL`, `SENDER_EMAIL` (expéditeur validé dans Brevo),
-   `ANTHROPIC_API_KEY`, `VITE_DVF_WORKER_URL`. Facultatif : `VITE_GTM_ID`.
+   `ANTHROPIC_API_KEY`. Facultatif : `VITE_GTM_ID`.
 3. **Brevo → attributs de contact** : créer `TYPE_LEAD`, `SOURCE`, `REF_COURRIER`,
    `ADRESSE`, `ACTIF`, `COMMUNE`, `SURFACE`, `LOYER`, `VALEUR` pour les retrouver
    dans la fiche. L'e-mail d'alerte contient tout, même sans ces attributs.
@@ -54,7 +54,7 @@ pour un actif sous mandat écrit.
 
 ```bash
 npm install
-cp .env.example .env        # renseigner VITE_DVF_WORKER_URL
+cp .env.example .env
 npm run dev                 # http://localhost:5173
 ```
 
@@ -98,7 +98,7 @@ s'y propage partout.
 ## Déploiement (Netlify)
 
 1. Variables d'environnement : `ANTHROPIC_API_KEY`, `BREVO_API_KEY`,
-   `BREVO_LIST_ENTREPRISE`, `BREVO_LIST_RDV`, `VITE_DVF_WORKER_URL`.
+   `BREVO_LIST_ENTREPRISE`, `BREVO_LIST_RDV`.
 2. Build configuré dans `netlify.toml` (build + prerender, fonctions, redirections).
 3. Worker DVF : déployer `dvf-commercial-worker.js` sur la route `/commercial`.
 4. GTM : renseigner `VITE_GTM_ID` ; chargé uniquement après consentement.
