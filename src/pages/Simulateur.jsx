@@ -4,6 +4,7 @@
    ========================================================================== */
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { creditSelonDuree } from "../data/credit";
 import { MARCHE } from "../data/marche";
 import { PRIME_FINANCEMENT } from "../lib/config";
 import { simuler } from "../lib/investissement";
@@ -11,7 +12,8 @@ import { fmtE, fmtNum, fmtPct } from "../lib/format";
 import { usePageMeta } from "../lib/seo";
 import { Bouton, Hero, Lignes, Nombre } from "../components/ui";
 
-const EXEMPLE = { prix: 300000, loyer: 19500, charges: 1200, frais: 7.5, vacance: 4, indexation: 1, apportPct: 30, taux: MARCHE.credit.v * 100, duree: 15 };
+const repere = (duree) => Math.round(creditSelonDuree(duree) * 1e4) / 100; // en %
+const EXEMPLE = { prix: 300000, loyer: 19500, charges: 1200, frais: 7.5, vacance: 4, indexation: 1, apportPct: 30, taux: repere(15), duree: 15 };
 const kE = (n) => fmtNum(n / 1000) + " k€";
 const pos = (v) => (Number.isFinite(+v) && +v >= 0 ? +v : 0);
 
@@ -22,6 +24,8 @@ export default function Simulateur() {
   const [f, setF] = useState(() => repris ? { ...EXEMPLE, prix: +q.get("prix"), loyer: +q.get("loyer"), charges: pos(q.get("charges")) } : EXEMPLE);
   const [touche, setTouche] = useState(repris);
   const up = (k) => (v) => { setTouche(true); setF((s) => ({ ...s, [k]: v })); };
+  // Le taux suit la durée tant que le visiteur n'a pas saisi le sien
+  const changerDuree = (v) => { setTouche(true); setF((s) => ({ ...s, duree: v, taux: +s.taux === repere(s.duree) ? repere(v) : s.taux })); };
   const valide = +f.prix > 0 && +f.loyer > 0;
   const frais = pos(f.frais) / 100;
   const r = valide && simuler({ prix: +f.prix, loyer: +f.loyer, charges: pos(f.charges), frais, vacance: Math.min(pos(f.vacance) / 100, 1), indexation: (+f.indexation || 0) / 100, apport: f.prix * (1 + frais) * Math.min(pos(f.apportPct) / 100, 1), taux: pos(f.taux) / 100, duree: Math.max(pos(f.duree), 1) });
@@ -47,8 +51,8 @@ export default function Simulateur() {
             <Nombre label="Vacance et impayés (%)" hint="4 % équivaut à un semestre vide sur douze ans." value={f.vacance} onChange={up("vacance")} />
             <Nombre label="Indexation du loyer par an (%)" hint={`Dernier indice : ${fmtPct(MARCHE.ilc.v, 2)} sur un an.`} value={f.indexation} onChange={up("indexation")} min={-5} />
             <Nombre label="Apport (% du coût total)" value={f.apportPct} onChange={up("apportPct")} />
-            <Nombre label="Taux du crédit, hors assurance (%)" value={f.taux} onChange={up("taux")} />
-            <Nombre label="Durée du crédit (années)" value={f.duree} onChange={up("duree")} />
+            <Nombre label="Taux du crédit, hors assurance (%)" hint={`Repères : ${fmtPct(repere(15) / 100, 1)} sur 15 ans, ${fmtPct(repere(20) / 100, 1)} sur 20 ans.`} value={f.taux} onChange={up("taux")} />
+            <Nombre label="Durée du crédit (années)" value={f.duree} onChange={changerDuree} />
           </div>
         </div>
 
@@ -85,7 +89,7 @@ export default function Simulateur() {
             <section className="card">
               <h3>Face aux autres placements</h3>
               <div className="barres">{compare.map(([l, v, soi]) => <div key={l} className={soi ? "soi" : ""}><div className="notes-l"><span>{l}</span><span className="num">{fmtPct(v, 1)}</span></div><div className="jauge" aria-hidden="true"><i style={{ width: `${Math.max(0, v / max) * 100}%` }} /></div></div>)}</div>
-              <p className="small soft" style={{ marginTop: 14 }}>Comparaison indicative : les fiscalités, les risques et la liquidité diffèrent. {MARCHE.scpi.reserve} Repères au {MARCHE.releve}. Sources : {["scpi", "oat", "livretA", "ilc", "credit"].map((k, i) => <span key={k}>{i ? ", " : ""}<a href={MARCHE[k].url} target="_blank" rel="noreferrer">{MARCHE[k].source.split(",")[0]}</a></span>)}.</p>
+              <p className="small soft" style={{ marginTop: 14 }}>Comparaison indicative : les fiscalités, les risques et la liquidité diffèrent. {MARCHE.scpi.reserve} Repères au {MARCHE.releve}. Sources : {["scpi", "oat", "livretA", "ilc", "credit"].map((k, i) => <span key={k}>{i ? ", " : ""}{MARCHE[k].url ? <a href={MARCHE[k].url} target="_blank" rel="noreferrer">{MARCHE[k].source.split(",")[0]}</a> : MARCHE[k].source.split(",")[0]}</span>)}.</p>
             </section>
             <div className="card"><h3>Vous cherchez un local de ce type ?</h3><p className="soft" style={{ marginBottom: 14 }}>Enregistrez vos critères : vous serez informé avant toute diffusion publique.</p><Bouton to="/investisseurs" kind="gold">Enregistrer mes critères</Bouton></div>
             <p className="small soft">Simulation avant impôt, fondée sur vos hypothèses. Elle ne constitue ni une promesse de rendement ni un conseil en investissement.</p>

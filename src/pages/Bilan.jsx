@@ -66,7 +66,7 @@ export default function Bilan() {
           <VentesReelles bien={b} />
 
           {revenu && <EffetTaux valeur={(c) => estimate(b, r.dvf, c).central}>
-            Quand le crédit renchérit, un investisseur demande plus de rendement : à loyer égal, le prix baisse. Notre règle : pour un point de crédit en plus, {String(SENSIBILITE_CREDIT.transmission).replace(".", ",")} point de rendement en plus, et toujours 2 à 2,5 points au-dessus du crédit, acte en mains. Nos références datent de ventes signées avec un crédit à {fmtPct(SENSIBILITE_CREDIT.creditCalage, 1)} en moyenne ; il est aujourd'hui à {fmtPct(PRIME_FINANCEMENT.credit, 1)} hors assurance ({MARCHE.credit.source}).
+            Quand le crédit renchérit, un investisseur demande plus de rendement : à loyer égal, le prix baisse. Notre règle : pour un point de crédit en plus, {String(SENSIBILITE_CREDIT.transmission).replace(".", ",")} point de rendement en plus, et toujours 2 à 2,5 points au-dessus du crédit, acte en mains. Nos références datent de ventes signées avec un crédit à {fmtPct(SENSIBILITE_CREDIT.creditCalage, 1)} en moyenne ; il est aujourd'hui à {fmtPct(PRIME_FINANCEMENT.credit, 1)} sur 15 ans, hors assurance ({MARCHE.credit.source}).
           </EffetTaux>}
 
           {loyer && <section className="card">

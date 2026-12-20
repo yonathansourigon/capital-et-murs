@@ -31,6 +31,11 @@ export const creditAnnee = (an) => (SERIE[an] ? moyenne(SERIE[an]) - FRAIS : nul
 /** Taux nominal du jour */
 export const CREDIT_ACTUEL = arrondi(Object.values(SERIE).flat().at(-1) - FRAIS + DEPUIS.hausse);
 
+/* Sur 20 ans, les acheteurs de l'agence obtiennent 4,1 % (décembre 2026), soit 0,3 point de plus.
+   Les estimations retiennent le taux sur 15 ans ; le simulateur suit la durée choisie. */
+export const ECART_20_ANS = 0.0030;
+export const creditSelonDuree = (duree) => arrondi(CREDIT_ACTUEL + ECART_20_ANS * Math.min(1, Math.max(0, ((+duree || 15) - 15) / 5)));
+
 /* Nombre de ventes de locaux utilisées pour régler le référentiel (outils/ventes-dgfip.csv) */
 export const VENTES_CALAGE = { 2023: 161, 2024: 174, 2025: 218 };
 
