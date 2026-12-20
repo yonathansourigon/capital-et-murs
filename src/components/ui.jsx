@@ -52,3 +52,9 @@ export function Bouton({ to, kind = "navy", full, children, ...p }) {
   const cls = `btn ${kind}${full ? " full" : ""}`;
   return to ? <Link className={cls} to={to} {...p}>{children}</Link> : <button type="button" className={cls} {...p}>{children}</button>;
 }
+
+/* Bloc de contenu : section ouverte, ou repliable (le bilan l'ouvre à l'impression) */
+export function Bloc({ titre, replie, ouvert, children }) {
+  if (!replie) return <section className="card"><h3>{titre}</h3>{children}</section>;
+  return <details className="card detail" open={ouvert}><summary><h3>{titre}</h3></summary>{children}</details>;
+}

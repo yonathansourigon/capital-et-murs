@@ -27,3 +27,13 @@ export function ventesComparables({ asset, commune, secteur, surface }) {
   const [max, n, q1, med, q3] = zone.tranches[i];
   return { lieu: zone.lieu, min: i ? zone.tranches[i - 1][0] : MIN, max, n, q1, med, q3, low: q1 * s, high: q3 * s };
 }
+
+/* Communes voisines ayant au moins 20 ventes, toutes surfaces de 20 à 1 500 m² confondues.
+   [nombre de ventes, 1er quartile, médiane, 3e quartile (€/m²), surface médiane (m²)] */
+export const PRIX_COMMUNES = {
+  "35051": [49, 950, 1420, 2150, 350],
+  "35047": [36, 1350, 2130, 2760, 197],
+  "35278": [31, 1280, 1940, 2120, 277],
+  "35281": [23, 1200, 1310, 1980, 328],
+  "35055": [21, 1160, 1400, 1860, 197],
+};
