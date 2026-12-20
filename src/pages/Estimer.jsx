@@ -47,7 +47,7 @@ export default function Estimer() {
     setErreur("");
     if (etape < 2) { setEtape(etape + 1 === 1 && !revenu ? 2 : etape + 1); window.scrollTo(0, 0); return; }
     setCalcul(true);
-    const dvf = revenu ? await fetchDvf(b.commune, { surface: +b.surface }) : null;
+    const dvf = revenu ? await fetchDvf(b.commune, { surface: +b.surface, secteur: b.secteur }) : null;
     setEstimation(estimate(b, dvf));
     naviguer("/bilan");
   };

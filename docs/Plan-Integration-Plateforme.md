@@ -130,7 +130,7 @@ Chaque phase = un lot de patches Python heredoc depuis le dépôt, build, `git p
 
 | Variable | Usage |
 |---|---|
-| `VITE_DVF_WORKER_URL` | route `/commercial` du Worker DVF |
+| (aucune) | ventes réelles intégrées au site : src/data/dvf.js, produit par outils/genere-dvf.py |
 | `BREVO_API_KEY`, `BREVO_LIST_ENTREPRISE` | capture lead investisseurs/cédants |
 | `RESEND_API_KEY` | e-mails transactionnels (confirmations RDV, rapport) |
 | `ANTHROPIC_API_KEY` | assistant IA (via fonction Netlify proxy, jamais côté client en prod) |

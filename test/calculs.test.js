@@ -11,6 +11,7 @@ import { PRIME_FINANCEMENT, SENSIBILITE_CREDIT } from "../src/lib/config";
 import { CREDIT_ACTUEL, CREDIT_CALAGE, SERIE, VENTES_CALAGE, creditAnnee, creditSelonDuree } from "../src/data/credit";
 import { estimerImmeuble, prioritesImmeuble } from "../src/lib/immeuble";
 import { VENTES_LOCAUX, ventesComparables } from "../src/data/locaux";
+import { dvfLocal } from "../src/lib/dvf";
 import { handler as lead, telE164, bilanEmail } from "../netlify/functions/lead";
 import { handler as assistant, nettoyer } from "../netlify/functions/assistant";
 
@@ -24,7 +25,7 @@ test("estimation : 90 % rendement, 10 % comparaison, sans DVF", () => {
   proche(r.central, formule(24000));
   assert.equal(r.wDvf, 0);
 });
-test("DVF indisponible : null, jamais de données inventées", async () => assert.equal(await fetchDvf("35238"), null));
+test("ventes réelles absentes : null, jamais de données inventées", async () => assert.equal(await fetchDvf("99999", { surface: 60 }), null));
 test("plus-value : calcul de contrôle posé à la main", () => {
   const r = calcIR({ prixVente: 399700, prixAchat: 220000, annees: 12 });
   proche(r.base, 399700 - 220000 - 16500 - 33000);
@@ -329,4 +330,15 @@ test("bilan par e-mail : modèle fixe, seulement des montants vérifiés", async
   // envoi au visiteur en panne : échec annoncé, même si le contact est enregistré
   const r2 = await avec(async (u) => new Response("{}", { status: u.includes("smtp") ? 500 : 201 }), () => lead(post({ type: "envoi_bilan", email: "x@d.fr", bilan })));
   assert.equal(r2.statusCode, 502);
+});
+
+test("ventes réelles : échantillon local, sans appel réseau", () => {
+  const c = dvfLocal("35238", { surface: 60, secteur: "centre" });
+  assert.ok(c && c.bande && c.echantillon.retenu >= 15 && c.confiance === "elevee" && c.prixM2.median > 2500 && c.prixM2.median < 4500);
+  const h = dvfLocal("35238", { surface: 60, secteur: "secondaire" });
+  assert.ok(h && h.prixM2.median < c.prixM2.median);
+  assert.equal(dvfLocal("99999", { surface: 60 }), null);
+  const b = { ...DEFAULT_BIEN, asset: "murs", surface: 60, occupe: true, loyerHTHC: 15000 };
+  const r0 = estimate(b), r1 = estimate(b, c);
+  assert.ok(r1.wDvf > 0 && Math.abs(r1.central / r0.central - 1) < 0.03);
 });
