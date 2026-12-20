@@ -263,3 +263,10 @@ test("vente louée de Cesson (signée en 2025) : les deux calculs la retrouvent 
   for (const v of [murs, bloc]) assert.ok(Math.abs(v / net - 1) < 0.05, String(Math.round(v)));
   console.log("cesson", Math.round(murs), Math.round(bloc));
 });
+
+test("immeubles libres de caractère : les ventes réelles encadrent les prix de l'agence", () => {
+  for (const [surface, prix] of [[500, 1600000], [310, 1250000]]) {
+    const r = estimerImmeuble({ commune: "35238", secteur: "centre", nbLogements: 4, videLogements: surface, surface });
+    assert.ok(r.loyers === 0 && prix >= r.repere.low && prix <= r.repere.high, `${surface} m²`);
+  }
+});
