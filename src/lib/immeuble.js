@@ -14,7 +14,7 @@ import { ASSETS } from "./referentiel";
 export const IMMEUBLE = {
   lotsMin: 2, lotsPlein: 6,  // marge de 2,5 points jusqu'à 2 lots, 2 points dès 6 lots (hypothèse à ajuster)
   // Hors du centre, l'écart demandé augmente, du même pas que les taux des murs. Calé sur une vente de
-  // l'agence signée en 2025 à Cesson : deux bâtiments loués, 7,0 % acte en mains, soit 3,2 points.
+  // l'agence signée en 2025 à Cesson : deux bâtiments loués, 7,0 % acte en mains, soit 3,3 points au-dessus du crédit de 2025 (3,7 %).
   supplement: { centre: 0, secondaire: 0.005, peripherie: 0.010 },
   potentielVide: 0.85,       // part du loyer possible retenue pour un lot vide (délai et frais de relocation)
   fourchette: 0.08, incertitude: 0.04, // élargie s'il y a des lots vides ou des travaux

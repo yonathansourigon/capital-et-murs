@@ -16,6 +16,10 @@ export function effetSurface(asset, surface) {
   return Math.pow(x, x > 1 ? SURFACE.grandes[asset] ?? e : e);
 }
 
+/* Règle des taux (voir config.js) : variation du rendement demandé, et effet sur un prix au m² */
+export const deriveTaux = (credit) => (credit - SENSIBILITE_CREDIT.creditCalage) * SENSIBILITE_CREDIT.transmission;
+export const facteurTaux = (taux, credit) => taux / Math.max(taux / 2, taux + deriveTaux(credit));
+
 /* Locataire et bail supposés pour un local vide : un indépendant établi, en 3/6/9 */
 const VACANT = { covenant: "bon_indep", bail: "classique", bailFerme: 3, charges: "standard" };
 
@@ -55,8 +59,8 @@ export function estimate(bien, dvf = null, credit = PRIME_FINANCEMENT.credit) {
 
   const tauxBase = a.taux[bien.secteur];
   const adj = [];
-  const derive = (credit - SENSIBILITE_CREDIT.creditCalage) * SENSIBILITE_CREDIT.transmission;
-  if (Math.abs(derive) >= 0.00005) adj.push({ label: "évolution du taux de crédit", bps: derive });
+  const derive = deriveTaux(credit);
+  if (Math.abs(derive) >= 0.00005) adj.push({ label: "évolution du crédit depuis les ventes de référence", bps: derive });
   if (Math.abs(emplCapBps) >= 0.00005) adj.push({ label: empl.short + (sens < 1 ? " (effet amorti)" : ""), bps: emplCapBps });
 
   {
@@ -81,7 +85,8 @@ export function estimate(bien, dvf = null, credit = PRIME_FINANCEMENT.credit) {
   /* ---- Loyers et méthodes ---- */
   const surf = effetSurface(bien.asset, bien.surface);
   const loyerM2 = a.loyer[bien.secteur] * loyerMult * surf;
-  const prixTheo = a.prix[bien.secteur] * prixMult * surf;
+  const suiviTaux = facteurTaux(tauxBase, credit);
+  const prixTheo = a.prix[bien.secteur] * prixMult * surf * suiviTaux;
   const loyerMarche = (+bien.surface || 0) * loyerM2 * coef;
   const loyerRetenu = +bien.loyerHTHC > 0 ? +bien.loyerHTHC : loyerMarche;
 
@@ -102,7 +107,7 @@ export function estimate(bien, dvf = null, credit = PRIME_FINANCEMENT.credit) {
   // La médiane porte sur un emplacement moyen : on lui applique les mêmes correctifs.
   // Si elle provient déjà de surfaces voisines (dvf.bande), pas de correctif de surface.
   const mediane = dvf?.prixM2?.median || 0;
-  const dvfM2 = mediane * prixMult * (dvf?.bande ? 1 : surf);
+  const dvfM2 = mediane * prixMult * (dvf?.bande ? 1 : surf) * suiviTaux;
   // Deux repères possibles : le prix de référence, ou la valeur que donne le loyer de marché
   const ecartDvf = mediane ? Math.min(Math.abs(Math.log(dvfM2 / prixTheo)), Math.abs(Math.log(dvfM2 / (loyerM2 / tauxAjuste)))) : Infinity;
   const coherence = clamp((DVF_COHERENCE.nul - ecartDvf) / (DVF_COHERENCE.nul - DVF_COHERENCE.plein), 0, 1);

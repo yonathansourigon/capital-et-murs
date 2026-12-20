@@ -4,6 +4,7 @@
    ARBITRAGE_CONFIG = sortie de la console de calibration (profil RDE).
    ========================================================================== */
 
+import { CREDIT_CALAGE } from "../data/credit";
 import { MARCHE } from "../data/marche";
 
 /* RÈGLE : le rendement d'un actif doit dépasser le taux de financement.
@@ -19,11 +20,15 @@ export const PRIME_FINANCEMENT = { credit: MARCHE.credit.v, central: 0.025, mini
    départemental de 5 %), sécurité immobilière 0,10 %, notaire et débours. */
 export const FRAIS_ACTE = 0.075;
 
-/* Les estimations suivent le crédit. Les taux du référentiel ont été calés avec un
-   crédit à creditCalage : toute variation depuis est répercutée pour la part
-   `transmission` (les prix réagissent moins que le crédit ; 0,5 = hypothèse à ajuster).
-   Après un nouveau calage du référentiel, remettre creditCalage au taux du jour. */
-export const SENSIBILITE_CREDIT = { creditCalage: 0.038, transmission: 0.5 };
+/* RÈGLE DES TAUX. Le référentiel est réglé sur des ventes de 2023 à 2025, signées quand
+   le crédit coûtait en moyenne creditCalage. Depuis, chaque variation du crédit se répercute :
+     1. rendement demandé = rendement de référence + transmission × (crédit du jour − creditCalage)
+     2. les prix de comparaison au m² évoluent dans la même proportion
+     3. dans tous les cas, rendement acte en mains ≥ crédit du jour + 2 à 2,5 points
+   transmission : 0,75. Les ventes rennaises (6 % de hausse des prix entre 2024 et 2025 pour un
+   crédit en baisse de 0,6 point) donnent environ 0,7, avec une forte incertitude. À réviser
+   avec les ventes de 2026. Taux à actualiser : src/data/credit.js. */
+export const SENSIBILITE_CREDIT = { creditCalage: CREDIT_CALAGE, transmission: 0.75 };
 
 /* Arbitrage — profil RDE recommandé (issu de l'audit + console de calibration) */
 export const ARBITRAGE_CONFIG = {
