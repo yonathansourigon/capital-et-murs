@@ -8,7 +8,7 @@ import { fetchDvf } from "../src/lib/dvf";
 import { ASSETS, BAIL, CESSION, COVENANT, DEFAULT_BIEN, DEFAULT_SITUATION, EMPLACEMENT, SECTEURS } from "../src/lib/referentiel";
 import { acteEnMains, honorairesTTC, prixPourBudget } from "../src/lib/acquisition";
 import { PRIME_FINANCEMENT, SENSIBILITE_CREDIT } from "../src/lib/config";
-import { CREDIT_ACTUEL, CREDIT_CALAGE, SERIE, VENTES_CALAGE, creditAnnee } from "../src/data/credit";
+import { CREDIT_ACTUEL, CREDIT_CALAGE, SERIE, VENTES_CALAGE, creditAnnee, creditSelonDuree } from "../src/data/credit";
 import { estimerImmeuble, prioritesImmeuble } from "../src/lib/immeuble";
 import { VENTES_LOCAUX, ventesComparables } from "../src/data/locaux";
 import { handler as lead, telE164 } from "../netlify/functions/lead";
@@ -209,8 +209,8 @@ test("marge exigée : 2,5 points pour un actif ordinaire, 2 pour les meilleurs, 
 
 test("immeuble entier : annonce rennaise retrouvée, marge de 2 à 2,5 points, travaux et lots vides", () => {
   const C = PRIME_FINANCEMENT.credit, i = (x) => estimerImmeuble({ commune: "35238", secteur: "centre", nbLogements: 4, loyerLogements: 24352, nbLocaux: 2, loyerLocaux: 24648, surface: 325, ...x });
-  const a = i({}), o = estimerImmeuble({ commune: "35238", secteur: "centre", nbLogements: 4, loyerLogements: 24352, nbLocaux: 2, loyerLocaux: 24648, surface: 325 }, 0.038); // annonce retrouvée avec un crédit à 3,8 % : 49 000 € de loyers, 786 000 € honoraires inclus
-  assert.ok(Math.abs((o.central + honorairesTTC(o.central)) / 786000 - 1) < 0.02 && a.central < o.central);
+  const a = i({}), taux = (c) => estimerImmeuble({ commune: "35238", secteur: "centre", nbLogements: 4, loyerLogements: 24352, nbLocaux: 2, loyerLocaux: 24648, surface: 325 }, c), o = taux(0.038); // annonce retrouvée avec un crédit à 3,8 % : 49 000 € de loyers, 786 000 € honoraires inclus
+  assert.ok(Math.abs((o.central + honorairesTTC(o.central)) / 786000 - 1) < 0.02 && taux(0.041).central < o.central);
   for (const l of [1, 2, 3, 4, 8, 20]) for (const v of [0, 60]) for (const t of [0, 50000]) for (const loyer of [12000, 60000, 250000]) {
     const r = i({ nbLogements: l, nbLocaux: 0, loyerLocaux: 0, loyerLogements: loyer, videLogements: v, travaux: t });
     if (r.impossible) continue;
@@ -302,4 +302,9 @@ test("série du crédit : effectifs conformes aux ventes, niveaux plausibles", (
   assert.deepEqual(n, VENTES_CALAGE);
   for (const t of Object.values(SERIE)) assert.ok(t.length <= 4 && t.every((x) => x > 0.005 && x < 0.1));
   assert.ok(CREDIT_ACTUEL > 0.03 && CREDIT_ACTUEL < 0.06);
+});
+
+test("taux du crédit selon la durée : 3,8 % sur 15 ans, 4,1 % sur 20 ans", () => {
+  assert.deepEqual([10, 15, "", 20, 25].map(creditSelonDuree), [0.038, 0.038, 0.038, 0.041, 0.041]);
+  proche(creditSelonDuree(18), 0.0398, 1e-9); assert.equal(PRIME_FINANCEMENT.credit, 0.038);
 });

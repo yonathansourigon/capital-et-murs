@@ -101,7 +101,7 @@ export default function Immeuble() {
                 <p className="small soft" style={{ marginTop: 10 }}>Plus le revenu est réparti entre plusieurs occupants, plus l'écart demandé par un investisseur se réduit : de 2,5 points jusqu'à deux lots à 2 points dès six lots. Hors du centre de Rennes, il augmente d'un demi-point en première couronne et d'un point en périphérie.{r.possible > 0 ? " Le loyer des lots vides est compté à 85 %, le temps de les relouer." : ""}</p>
               </section>
               <EffetTaux valeur={(c) => estimerImmeuble(f, c)?.central || 0}>
-                L'acheteur d'un immeuble entier demande un rendement au-dessus de son crédit. Si le crédit monte, il paie moins cher le même revenu ; s'il baisse, il peut payer plus. Taux retenu : {fmtPct(PRIME_FINANCEMENT.credit, 1)} hors assurance ({MARCHE.credit.source}).
+                L'acheteur d'un immeuble entier demande un rendement au-dessus de son crédit. Si le crédit monte, il paie moins cher le même revenu ; s'il baisse, il peut payer plus. Taux retenu : {fmtPct(PRIME_FINANCEMENT.credit, 1)} sur 15 ans, hors assurance ({MARCHE.credit.source}).
               </EffetTaux>
               {r.repere && <section className="card">
                 <h3>Les immeubles vendus à Rennes</h3>
