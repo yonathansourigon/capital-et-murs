@@ -6,8 +6,8 @@
    de 20 ans aux personnes morales sans activité professionnelle (SCI patrimoniales
    notamment). Source : Banque de France, publications trimestrielles du taux d'usure,
    https://www.banque-france.fr/fr/statistiques/taux-et-cours/taux-dusure-2026-q4
-   FRAIS : écart entre ce taux, frais compris, et le taux nominal proposé (hypothèse,
-   calée sur 3,8 % de taux moyen affiché pour l'immobilier professionnel sur 15 ans).
+   FRAIS : écart entre ce taux, frais compris, et le taux nominal sur 15 ans. Réglé pour
+   retrouver 3,8 %, taux obtenu par les acheteurs de l'agence en décembre 2026.
    DEPUIS : hausse constatée chez les courtiers depuis le dernier trimestre publié.
 
    Chaque trimestre : ajouter le nouveau taux à SERIE et remettre DEPUIS à zéro,
@@ -19,7 +19,7 @@ export const SERIE = {
   2025: [0.0441, 0.0431, 0.0432, 0.0430],
   2026: [0.0422, 0.0429, 0.0445],
 };
-export const FRAIS = 0.0065;
+export const FRAIS = 0.0095;
 export const DEPUIS = { hausse: 0.0030, releve: "décembre 2026" }; // CAFPI sur 15 ans : 3,25 % au 3e trimestre, 3,59 % en décembre
 
 const moyenne = (l) => l.reduce((s, x) => s + x, 0) / l.length;
