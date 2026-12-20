@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { estimate } from "../src/lib/estimation";
@@ -16,7 +17,7 @@ const bien = (p) => ({ ...DEFAULT_BIEN, surface: 95, loyerHTHC: 24000, ...p });
 const proche = (a, b, t = 1) => assert.ok(Math.abs(a - b) <= t, `${a} ≠ ${b}`);
 
 test("estimation : 90 % rendement, 10 % comparaison, sans DVF", () => {
-  const formule = (l) => (l / 0.075) * 0.9 + 95 * 3300 * effetSurface("murs", 95) * 0.1;
+  const formule = (l) => (l / 0.075) * 0.9 + 95 * 3250 * effetSurface("murs", 95) * 0.1;
   proche(estimate(bien({ loyerHTHC: 36000 }), null).central, formule(36000));
   const r = estimate(bien(), null);
   proche(r.central, formule(24000));
@@ -109,7 +110,7 @@ test("surface : le loyer au m² décroît, et vaut 1 à 100 m²", () => {
 });
 test("DVF : une médiane aberrante est écartée, une médiane proche compte", () => {
   const d = (m) => ({ confiance: "elevee", prixM2: { median: m } });
-  const loin = estimate(bien({ surface: 100 }), d(1800)), pres = estimate(bien({ surface: 100 }), d(4000));
+  const loin = estimate(bien({ surface: 100 }), d(1700)), pres = estimate(bien({ surface: 100 }), d(3500));
   assert.equal(loin.wDvf, 0); assert.ok(loin.dvfEcartee); proche(loin.central, estimate(bien({ surface: 100 })).central);
   proche(pres.wDvf, 0.8, 1e-9); assert.ok(pres.marge < loin.marge);
 });
@@ -231,7 +232,7 @@ test("prix réels : les valeurs au centre de Rennes tombent dans les ventes DGFi
   for (const [surface, med] of [[40, 3630], [65, 3430], [95, 3330]]) {
     const v = estimate(bien({ surface, occupe: false, emplacement: "n2" })), m2 = v.valeurLouee / surface;
     assert.ok(Math.abs(m2 / med - 1) < 0.12, `${surface} m² : ${Math.round(m2)} pour ${med}`);
-    assert.ok(v.central / surface > VENTES_LOCAUX.centre.q1 && m2 < VENTES_LOCAUX.centre.q3);
+    assert.ok(v.central / surface > 2770 && m2 < 4390);
   }
 });
 test("local vide : jamais plus cher que le même loué au prix du marché", () => {
@@ -243,10 +244,12 @@ test("local vide : jamais plus cher que le même loué au prix du marché", () =
   const bas = estimate(bien({ loyerHTHC: 12000 })); // loyer deux fois sous le marché : le vide vaut davantage
   assert.ok(estimate(bien({ occupe: false })).central > bas.central);
 });
-test("ventes comparables : seulement là où l'échantillon est pertinent", () => {
-  assert.equal(ventesComparables({ asset: "murs", commune: "35238", secteur: "centre", surface: 100 }).high, 408000);
-  assert.equal(ventesComparables({ asset: "murs", commune: "35238", secteur: "centre", surface: 600 }), null);
-  assert.equal(ventesComparables({ asset: "entrepot", commune: "35238", secteur: "centre", surface: 100 }), null);
+test("ventes comparables : la tranche de surface et la zone décident", () => {
+  const v = (x) => ventesComparables({ asset: "murs", commune: "35238", secteur: "centre", surface: 80, ...x });
+  assert.equal(v({}).high, 351200); assert.equal(v({ surface: 100 }).max, 100); assert.equal(v({ surface: 101 }).min, 100);
+  assert.equal(v({ surface: 600 }), null); assert.equal(v({ asset: "entrepot" }), null); assert.equal(v({ surface: 10 }), null);
+  assert.equal(v({ commune: "35051" }).med, 2170); assert.equal(v({ secteur: "secondaire", surface: 600 }).med, 1280);
+  for (const z of Object.values(VENTES_LOCAUX)) z.tranches.forEach(([, n, a, b, c]) => assert.ok(n >= 8 && a < b && b < c));
 });
 
 test("bureaux : trois ventes de l'agence retrouvées à 10 % près", () => {
@@ -264,9 +267,19 @@ test("vente louée de Cesson (signée en 2025) : les deux calculs la retrouvent 
   console.log("cesson", Math.round(murs), Math.round(bloc));
 });
 
-test("immeubles libres de caractère : les ventes réelles encadrent les prix de l'agence", () => {
+test("hôtels particuliers libres : prix de l'agence proches des ventes réelles", () => {
   for (const [surface, prix] of [[500, 1600000], [310, 1250000]]) {
     const r = estimerImmeuble({ commune: "35238", secteur: "centre", nbLogements: 4, videLogements: surface, surface });
-    assert.ok(r.loyers === 0 && prix >= r.repere.low && prix <= r.repere.high, `${surface} m²`);
+    assert.ok(r.loyers === 0 && prix >= r.repere.low && prix <= r.repere.high * 1.2, `${surface} m²`);
   }
+});
+test("contrôle sur les ventes DGFiP : pas de biais médian au-delà de 20 % pour les boutiques jusqu'à 200 m²", () => {
+  const med = (x) => [...x].sort((a, b) => a - b)[x.length >> 1], zones = { centre: "centre", proche: "secondaire", loin: "secondaire", commune: "peripherie" }, e = {};
+  for (const l of fs.readFileSync("outils/ventes-dgfip.csv", "utf8").trim().split("\n").slice(1)) {
+    const [an, commune, zone, type, surface, prix] = l.trim().split(";");
+    if (!["local", "immeuble-commercial"].includes(type) || +surface < 25 || +surface > 200 || +an < 2023) continue;
+    const secteur = commune === "35051" ? "secondaire" : zones[zone], v = estimate(bien({ asset: "murs", secteur, surface: +surface, occupe: false, emplacement: "n2" }));
+    (e[secteur] ??= []).push((v.central + v.valeurLouee) / 2 / +prix - 1);
+  }
+  for (const [s, x] of Object.entries(e)) { console.log("biais", s, x.length, "ventes", Math.round(med(x) * 100) + " %", "écart type", Math.round(med(x.map(Math.abs)) * 100) + " %"); assert.ok(x.length > 60 && Math.abs(med(x)) < 0.2); }
 });

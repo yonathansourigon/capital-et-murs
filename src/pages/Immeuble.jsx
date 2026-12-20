@@ -102,7 +102,7 @@ export default function Immeuble() {
               {r.repere && <section className="card">
                 <h3>Les immeubles vendus à Rennes</h3>
                 <Lignes rows={[["Prix au m² le plus courant", `${fmtNum(r.repere.q1)} à ${fmtNum(r.repere.q3)} €`], ["Prix médian au m²", `${fmtNum(r.repere.med)} €`], ["Soit, pour votre surface", `${fmtE(arrondi(r.repere.low, 10000))} à ${fmtE(arrondi(r.repere.high, 10000))}`]]} />
-                <p className="small soft" style={{ marginTop: 10 }}>{r.repere.n} immeubles {r.repere.mixte ? "avec commerce et logements" : "de logements"} vendus entiers, de {r.repere.periode} (source DGFiP). Ces prix ne tiennent compte ni des loyers ni de l'état de chaque immeuble{r.repere.low > r.high ? ". Ils dépassent ici la valeur au rendement : vos loyers sont peut-être inférieurs au marché, et c'est un point à étudier avant de fixer le prix" : ""}.</p>
+                <p className="small soft" style={{ marginTop: 10 }}>{r.repere.n} immeubles {r.repere.label}, vendus entiers, de {r.repere.periode} (source DGFiP). Ces prix ne tiennent compte ni des loyers ni de l'état de chaque immeuble{r.repere.low > r.high ? ". Ils dépassent ici la valeur au rendement : vos loyers sont peut-être inférieurs au marché, et c'est un point à étudier avant de fixer le prix" : ""}.</p>
               </section>}
               {net && <section className="card">
                 <h3>Ce qu'il vous restera</h3>
