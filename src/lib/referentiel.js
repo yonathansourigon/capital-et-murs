@@ -10,6 +10,7 @@ export const ASSETS = {
   murs: { label: "Murs commerciaux", income: true, pressure: 45, note: "marché sélectif, signatures de qualité recherchées",
     // Taux : 4 annonces au centre de 6,9 à 7,9 % et un ensemble loué à Cesson vers 7,9 % (loyer ÷ prix
     // hors honoraires). Ce sont des prix demandés : + 0,25 point pour la négociation. Périphérie à vérifier.
+    // Couronne : 8,0 % confirmé par cette vente de Cesson, signée en 2025 à 7,9 % du prix net vendeur.
     // Prix (100 m², emplacement n°2) : calés le 19/12/2026 sur 278 ventes réelles, voir data/locaux.js.
     // Loyers hors centre relevés (150 → 180, 90 → 120) : les anciens donnaient des valeurs 20 à 30 % sous
     // les ventes réelles. Recoupés avec deux baux en place (Jacques-Cartier, Cesson) ; périphérie à vérifier.
@@ -28,8 +29,8 @@ export const ASSETS = {
 
 export const SECTEURS = {
   centre: "Centre / EuroRennes / hyper-centre",
-  secondaire: "Autres quartiers de Rennes / 1re couronne (Cesson, La Courrouze, ViaSilva)",
-  peripherie: "Périphérie / zones d'activité (St-Jacques, Vern, Pacé…)",
+  secondaire: "Autres quartiers de Rennes / 1re couronne (Cesson et ses zones d'activité, La Courrouze, ViaSilva)",
+  peripherie: "Périphérie et ses zones d'activité (St-Jacques, Vern, Pacé…)",
 };
 
 export const ETATS = {
@@ -40,7 +41,7 @@ export const ETATS = {
 
 /* Emplacement commercial : ajuste le taux + le loyer + le prix de référence */
 export const EMPLACEMENT = {
-  n1: { label: "N°1 · artère principale piétonne", short: "emplacement n°1", capBps: -0.0075, loyerMult: 1.35, prixMult: 1.30 },
+  n1: { label: "N°1 · artère principale, piétonne ou très passante", short: "emplacement n°1", capBps: -0.0075, loyerMult: 1.35, prixMult: 1.30 },
   n1bis: { label: "N°1 bis · rue commerçante de report", short: "emplacement n°1 bis", capBps: -0.0025, loyerMult: 1.12, prixMult: 1.10 },
   n2: { label: "N°2 · rue commerçante ordinaire", short: "emplacement n°2", capBps: 0, loyerMult: 1.0, prixMult: 1.0 },
   n3: { label: "N°3 · rue périphérique / flux diffus", short: "emplacement n°3", capBps: 0.0075, loyerMult: 0.78, prixMult: 0.82 },

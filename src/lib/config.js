@@ -51,10 +51,12 @@ export const VALUATION = {
      Rennes (± 0,19) et -0,23 autour (± 0,17). Avec -0,35, tiré des loyers affichés, les
      petites boutiques du centre sortaient 30 % au-dessus des prix signés.
    - au-delà, -0,35 : pente des loyers affichés (-0,29 à -0,58, LoopNet, 19/12/2026).
+   Bureaux : -0,20, calé le 20/12/2026 sur trois ventes de l'agence (55, 88 et 670 m²) ; avec
+   -0,05, un grand plateau de couronne sortait près de 40 % trop haut.
    Autres classes d'actif : hypothèses à vérifier. 0 = aucun effet. */
 export const SURFACE = {
   ref: 100, min: 20, max: 1500,
-  exposant: { murs: -0.20, immeuble: 0, bureaux: -0.05, activite: -0.08, entrepot: -0.08, foncier: 0 },
+  exposant: { murs: -0.20, immeuble: 0, bureaux: -0.20, activite: -0.08, entrepot: -0.08, foncier: 0 },
   grandes: { murs: -0.35 }, // au-delà de ref
 };
 

@@ -213,6 +213,7 @@ test("immeuble entier : annonce rennaise retrouvée, marge de 2 à 2,5 points, t
     const r = i({ nbLogements: l, nbLocaux: 0, loyerLocaux: 0, loyerLogements: loyer, videLogements: v, travaux: t });
     if (r.impossible) continue;
     const y = (p) => r.revenu / (acteEnMains(p) + t);
+    proche(r.prime, i({ nbLogements: l, nbLocaux: 0, loyerLocaux: 0, loyerLogements: loyer, secteur: "secondaire" }).prime - 0.005, 1e-9);
     assert.ok(y(r.central) >= C + r.prime - 1e-9 && y(r.high) >= C + 0.02 - 1e-9 && r.prime >= 0.02 - 1e-9 && r.prime <= 0.025 + 1e-9 && r.low < r.central && r.central <= r.high);
   }
   assert.ok(i({ travaux: 80000 }).central < a.central && i({ videLogements: 50 }).central > a.central);
@@ -246,4 +247,26 @@ test("ventes comparables : seulement là où l'échantillon est pertinent", () =
   assert.equal(ventesComparables({ asset: "murs", commune: "35238", secteur: "centre", surface: 100 }).high, 408000);
   assert.equal(ventesComparables({ asset: "murs", commune: "35238", secteur: "centre", surface: 600 }), null);
   assert.equal(ventesComparables({ asset: "entrepot", commune: "35238", secteur: "centre", surface: 100 }), null);
+});
+
+test("bureaux : trois ventes de l'agence retrouvées à 10 % près", () => {
+  for (const [b, net] of [[{ secteur: "secondaire", surface: 670 }, 1000000], [{ secteur: "secondaire", surface: 88, etat: "renover" }, 150000], [{ secteur: "centre", surface: 55 }, 175000]]) {
+    const v = estimate(bien({ asset: "bureaux", emplacement: "n2", occupe: false, ...b })).central;
+    assert.ok(Math.abs(v / net - 1) < 0.1, `${b.surface} m² : ${Math.round(v)} pour ${net}`);
+  }
+});
+
+test("vente louée de Cesson (signée en 2025) : les deux calculs la retrouvent à 5 % près", () => {
+  const net = 1250000, loyer = 99000;
+  const murs = estimate(bien({ asset: "murs", commune: "35051", secteur: "secondaire", emplacement: "n2", surface: 890, loyerHTHC: loyer, cession: "plusieurs" })).central;
+  const bloc = estimerImmeuble({ commune: "35051", secteur: "secondaire", nbLocaux: 2, loyerLocaux: loyer }).central;
+  for (const v of [murs, bloc]) assert.ok(Math.abs(v / net - 1) < 0.05, String(Math.round(v)));
+  console.log("cesson", Math.round(murs), Math.round(bloc));
+});
+
+test("immeubles libres de caractère : les ventes réelles encadrent les prix de l'agence", () => {
+  for (const [surface, prix] of [[500, 1600000], [310, 1250000]]) {
+    const r = estimerImmeuble({ commune: "35238", secteur: "centre", nbLogements: 4, videLogements: surface, surface });
+    assert.ok(r.loyers === 0 && prix >= r.repere.low && prix <= r.repere.high, `${surface} m²`);
+  }
 });

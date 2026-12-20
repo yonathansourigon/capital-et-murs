@@ -2,7 +2,7 @@
    src/lib/immeuble.js — Immeuble entier (monopropriété) : valeur et locataires
    Valeur au rendement, acte en mains, avec la même règle que les murs : le
    rendement dépasse le crédit de 2,5 points, jusqu'à 2 points quand le revenu est
-   réparti entre plusieurs occupants. Les travaux s'ajoutent au coût de l'acheteur.
+   réparti entre plusieurs occupants, et davantage hors du centre de Rennes. Les travaux s'ajoutent au coût de l'acheteur.
    ========================================================================== */
 import { REPERES } from "../data/immeubles";
 import { acteEnMains, prixPourBudget } from "./acquisition";
@@ -13,6 +13,9 @@ import { ASSETS } from "./referentiel";
 
 export const IMMEUBLE = {
   lotsMin: 2, lotsPlein: 6,  // marge de 2,5 points jusqu'à 2 lots, 2 points dès 6 lots (hypothèse à ajuster)
+  // Hors du centre, l'écart demandé augmente, du même pas que les taux des murs. Calé sur une vente de
+  // l'agence signée en 2025 à Cesson : deux bâtiments loués, 7,0 % acte en mains, soit 3,2 points.
+  supplement: { centre: 0, secondaire: 0.005, peripherie: 0.010 },
   potentielVide: 0.85,       // part du loyer possible retenue pour un lot vide (délai et frais de relocation)
   fourchette: 0.08, incertitude: 0.04, // élargie s'il y a des lots vides ou des travaux
 };
@@ -28,7 +31,8 @@ export function estimerImmeuble(f, credit = PRIME_FINANCEMENT.credit) {
   if (!(revenu > 0)) return null;
 
   const part = clamp((lots - IMMEUBLE.lotsMin) / (IMMEUBLE.lotsPlein - IMMEUBLE.lotsMin), 0, 1);
-  const prime = PRIME_FINANCEMENT.central - (PRIME_FINANCEMENT.central - PRIME_FINANCEMENT.minimum) * part;
+  const plus = IMMEUBLE.supplement[f.secteur] ?? 0;
+  const prime = PRIME_FINANCEMENT.central - (PRIME_FINANCEMENT.central - PRIME_FINANCEMENT.minimum) * part + plus;
   const prix = (p) => prixPourBudget(Math.max(0, revenu / (credit + p) - travaux));
   const central = prix(prime);
   if (!(central > 0)) return { impossible: true, revenu, travaux };
@@ -36,7 +40,7 @@ export function estimerImmeuble(f, credit = PRIME_FINANCEMENT.credit) {
   const f2 = IMMEUBLE.fourchette + (possible > 0 || travaux > 0 ? IMMEUBLE.incertitude : 0);
   const surface = n(f.surface), ref = n(f.nbLocaux) > 0 ? REPERES.mixte : REPERES.logements;
   return {
-    central, low: central * (1 - f2), high: Math.max(central, Math.min(central * (1 + f2), prix(PRIME_FINANCEMENT.minimum))),
+    central, low: central * (1 - f2), high: Math.max(central, Math.min(central * (1 + f2), prix(PRIME_FINANCEMENT.minimum + plus))),
     loyers, possible, revenu, travaux, lots, prime,
     rendementActe: revenu / (acteEnMains(central) + travaux), rendement: revenu / central,
     m2: surface ? central / surface : null,
