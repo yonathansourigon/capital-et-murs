@@ -4,6 +4,7 @@ import { MIN_MENU, VENTES } from "../data/ventes";
 import { usePageMeta } from "../lib/seo";
 import { Bouton, Hero } from "../components/ui";
 import Vente from "../components/Vente";
+import Commercialisons from "../components/Commercialisons";
 
 const QUESTIONS = [
   ["Combien valent vos murs ?", "Une fourchette fondée sur le loyer et le rendement attendu par les acheteurs, avec chaque ajustement affiché."],
@@ -13,7 +14,7 @@ const QUESTIONS = [
 ];
 
 export default function Accueil() {
-  usePageMeta("Vendre vos murs commerciaux à Rennes", "Vendez vos murs commerciaux ou votre immeuble entier à Rennes, loués ou vides : estimation gratuite, niveau du loyer, priorité du locataire et montant qu'il vous restera.", { path: "/" });
+  usePageMeta("Vendre vos murs commerciaux à Rennes", "Vendez vos murs commerciaux, bureaux, locaux d'activité, entrepôts ou votre immeuble entier à Rennes, loués ou vides : estimation gratuite, niveau du loyer, priorité du locataire et montant qu'il vous restera.", { path: "/" });
   return (
     <>
       <Hero titre={<>Vendre vos murs commerciaux : leur prix, <span className="gold">et ce qu'il vous restera.</span></>}>
@@ -33,6 +34,8 @@ export default function Accueil() {
             {QUESTIONS.map(([t, d]) => <div className="card" key={t}><h3>{t}</h3><p className="soft">{d}</p></div>)}
           </div>
         </section>
+
+        <Commercialisons />
 
         {VENTES.length > 0 && <section>
           <h2>Vendu par l'agence</h2>
