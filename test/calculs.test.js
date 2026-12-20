@@ -7,7 +7,8 @@ import { analyseLoyer, droitPreference, pointsVigilance } from "../src/lib/cessi
 import { fetchDvf } from "../src/lib/dvf";
 import { ASSETS, BAIL, CESSION, COVENANT, DEFAULT_BIEN, DEFAULT_SITUATION, EMPLACEMENT, SECTEURS } from "../src/lib/referentiel";
 import { acteEnMains, honorairesTTC, prixPourBudget } from "../src/lib/acquisition";
-import { PRIME_FINANCEMENT } from "../src/lib/config";
+import { PRIME_FINANCEMENT, SENSIBILITE_CREDIT } from "../src/lib/config";
+import { CREDIT_ACTUEL, CREDIT_CALAGE, SERIE, VENTES_CALAGE, creditAnnee } from "../src/data/credit";
 import { estimerImmeuble, prioritesImmeuble } from "../src/lib/immeuble";
 import { VENTES_LOCAUX, ventesComparables } from "../src/data/locaux";
 import { handler as lead, telE164 } from "../netlify/functions/lead";
@@ -17,9 +18,9 @@ const bien = (p) => ({ ...DEFAULT_BIEN, surface: 95, loyerHTHC: 24000, ...p });
 const proche = (a, b, t = 1) => assert.ok(Math.abs(a - b) <= t, `${a} ≠ ${b}`);
 
 test("estimation : 90 % rendement, 10 % comparaison, sans DVF", () => {
-  const formule = (l) => (l / 0.075) * 0.9 + 95 * 3250 * effetSurface("murs", 95) * 0.1;
-  proche(estimate(bien({ loyerHTHC: 36000 }), null).central, formule(36000));
-  const r = estimate(bien(), null);
+  const formule = (l) => (l / 0.075) * 0.9 + 95 * 3250 * effetSurface("murs", 95) * 0.1, C = SENSIBILITE_CREDIT.creditCalage;
+  proche(estimate(bien({ loyerHTHC: 36000 }), null, C).central, formule(36000));
+  const r = estimate(bien(), null, C);
   proche(r.central, formule(24000));
   assert.equal(r.wDvf, 0);
 });
@@ -176,7 +177,7 @@ test("règle : rendement toujours supérieur au crédit de 2 à 2,5 points, acte
 test("les estimations suivent le taux de crédit, sans jamais passer sous l'écart exigé", () => {
   for (const occupe of [true, false]) for (const secteur of Object.keys(SECTEURS)) for (const emplacement of Object.keys(EMPLACEMENT)) {
     const b = bien({ asset: "murs", occupe, secteur, emplacement, surface: 80, loyerHTHC: 20000 });
-    const v = [0.02, 0.028, 0.038, 0.048, 0.058].map((c) => {
+    const v = [0.02, 0.03, PRIME_FINANCEMENT.credit, 0.05, 0.06].map((c) => {
       const r = estimate(b, null, c);
       assert.ok(r.tauxAjuste >= c + r.primeExigee - 1e-9);
       if (occupe) assert.ok(20000 / acteEnMains(r.central) >= c + r.primeExigee - 1e-9);
@@ -208,8 +209,8 @@ test("marge exigée : 2,5 points pour un actif ordinaire, 2 pour les meilleurs, 
 
 test("immeuble entier : annonce rennaise retrouvée, marge de 2 à 2,5 points, travaux et lots vides", () => {
   const C = PRIME_FINANCEMENT.credit, i = (x) => estimerImmeuble({ commune: "35238", secteur: "centre", nbLogements: 4, loyerLogements: 24352, nbLocaux: 2, loyerLocaux: 24648, surface: 325, ...x });
-  const a = i({}); // annonce : 49 000 € de loyers, 786 000 € honoraires inclus
-  assert.ok(Math.abs((a.central + honorairesTTC(a.central)) / 786000 - 1) < 0.02);
+  const a = i({}), o = estimerImmeuble({ commune: "35238", secteur: "centre", nbLogements: 4, loyerLogements: 24352, nbLocaux: 2, loyerLocaux: 24648, surface: 325 }, 0.038); // annonce retrouvée avec un crédit à 3,8 % : 49 000 € de loyers, 786 000 € honoraires inclus
+  assert.ok(Math.abs((o.central + honorairesTTC(o.central)) / 786000 - 1) < 0.02 && a.central < o.central);
   for (const l of [1, 2, 3, 4, 8, 20]) for (const v of [0, 60]) for (const t of [0, 50000]) for (const loyer of [12000, 60000, 250000]) {
     const r = i({ nbLogements: l, nbLocaux: 0, loyerLocaux: 0, loyerLogements: loyer, videLogements: v, travaux: t });
     if (r.impossible) continue;
@@ -238,7 +239,7 @@ test("prix réels : les valeurs au centre de Rennes tombent dans les ventes DGFi
 test("local vide : jamais plus cher que le même loué au prix du marché", () => {
   for (const asset of Object.keys(ASSETS).filter((k) => ASSETS[k].income)) for (const secteur of Object.keys(SECTEURS)) for (const emplacement of Object.keys(EMPLACEMENT)) for (const surface of [20, 60, 150, 800]) for (const dvf of [null, { confiance: "elevee", prixM2: { median: 4000 } }]) {
     const b = bien({ asset, secteur, emplacement, surface }), v = estimate({ ...b, occupe: false }, dvf), l = estimate({ ...b, loyerHTHC: v.loyerMarche }, dvf);
-    assert.ok(v.central < l.central && v.central > l.central * 0.8 && v.low < v.central && v.central <= v.high && v.high <= l.high + 1e-6);
+    assert.ok(v.central < l.central && v.central > l.central * 0.78 && v.low < v.central && v.central <= v.high && v.high <= l.high + 1e-6);
     proche(v.valeurLouee, l.central, 0.01); proche(l.central - v.central, v.loyerMarche, 0.01);
   }
   const bas = estimate(bien({ loyerHTHC: 12000 })); // loyer deux fois sous le marché : le vide vaut davantage
@@ -278,8 +279,27 @@ test("contrôle sur les ventes DGFiP : pas de biais médian au-delà de 20 % pou
   for (const l of fs.readFileSync("outils/ventes-dgfip.csv", "utf8").trim().split("\n").slice(1)) {
     const [an, commune, zone, type, surface, prix] = l.trim().split(";");
     if (!["local", "immeuble-commercial"].includes(type) || +surface < 25 || +surface > 200 || +an < 2023) continue;
-    const secteur = commune === "35051" ? "secondaire" : zones[zone], v = estimate(bien({ asset: "murs", secteur, surface: +surface, occupe: false, emplacement: "n2" }));
+    const secteur = commune === "35051" ? "secondaire" : zones[zone], v = estimate(bien({ asset: "murs", secteur, surface: +surface, occupe: false, emplacement: "n2" }), null, creditAnnee(an));
     (e[secteur] ??= []).push((v.central + v.valeurLouee) / 2 / +prix - 1);
   }
   for (const [s, x] of Object.entries(e)) { console.log("biais", s, x.length, "ventes", Math.round(med(x) * 100) + " %", "écart type", Math.round(med(x.map(Math.abs)) * 100) + " %"); assert.ok(x.length > 60 && Math.abs(med(x)) < 0.2); }
+});
+
+test("règle des taux : hausse du crédit, baisse du prix, dans les deux sens et sans saut", () => {
+  const b = bien({ asset: "murs", secteur: "centre", emplacement: "n2", surface: 80, loyerHTHC: 20900 }), v = (c) => estimate(b, null, c).central;
+  // au taux des ventes de référence, aucun correctif ; au-delà, 0,75 point de rendement par point de crédit
+  assert.ok(!estimate(b, null, CREDIT_CALAGE).adj.some((x) => x.label.startsWith("évolution")));
+  proche(estimate(b, null, CREDIT_CALAGE - 0.01).tauxAjuste, 0.075 - 0.0075, 1e-9);
+  assert.ok(v(CREDIT_ACTUEL) < v(creditAnnee(2025)) && v(CREDIT_ACTUEL) > v(creditAnnee(2024)));
+  for (let c = 0.02; c < 0.07; c += 0.0005) { const e = v(c + 0.0005) / v(c) - 1; assert.ok(e < 0 && e > -0.012, `${c} ${e}`); }
+  // les prix de comparaison et les ventes DVF suivent aussi
+  const dvf = { confiance: "elevee", prixM2: { median: 3300 } }, r = (c) => estimate(b, dvf, c);
+  assert.ok(r(0.05).prixTheo < r(0.03).prixTheo && r(0.05).valComp < r(0.03).valComp);
+});
+test("série du crédit : effectifs conformes aux ventes, niveaux plausibles", () => {
+  const n = {};
+  for (const l of fs.readFileSync("outils/ventes-dgfip.csv", "utf8").trim().split("\n").slice(1)) { const [an, , , type] = l.split(";"); if (["local", "immeuble-commercial"].includes(type)) n[an] = (n[an] || 0) + 1; }
+  assert.deepEqual(n, VENTES_CALAGE);
+  for (const t of Object.values(SERIE)) assert.ok(t.length <= 4 && t.every((x) => x > 0.005 && x < 0.1));
+  assert.ok(CREDIT_ACTUEL > 0.03 && CREDIT_ACTUEL < 0.06);
 });

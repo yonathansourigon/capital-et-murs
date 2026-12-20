@@ -16,6 +16,7 @@ import { COMMUNES, SECTEURS } from "../lib/referentiel";
 import { arrondi, arrondiBas, fmtE, fmtNum, fmtPct } from "../lib/format";
 import { usePageMeta } from "../lib/seo";
 import { Choix, Field, Hero, Lignes, Nombre } from "../components/ui";
+import EffetTaux from "../components/EffetTaux";
 import LeadForm from "../components/LeadForm";
 
 const REGIMES = { particulier: "En nom propre ou SCI à l'impôt sur le revenu", is: "Société à l'impôt sur les sociétés" };
@@ -97,8 +98,11 @@ export default function Immeuble() {
               <section className="card">
                 <h3>Comment cette valeur est construite</h3>
                 <Lignes rows={[["Loyers en place", fmtE(r.loyers)], r.possible > 0 && ["Loyer possible des lots vides", fmtE(r.possible)], r.possible > 0 && ["Revenu retenu", fmtE(r.revenu)], r.travaux > 0 && ["Travaux à la charge de l'acheteur", fmtE(r.travaux)], ["Rendement acte en mains" + (r.travaux > 0 ? ", travaux compris" : ""), fmtPct(r.rendementActe), "total"], [`Écart avec le crédit (${fmtPct(PRIME_FINANCEMENT.credit, 1)})`, `+${pts(r.prime)} points`]]} />
-                <p className="small soft" style={{ marginTop: 10 }}>Plus le revenu est réparti entre plusieurs occupants, plus l'écart demandé par un investisseur se réduit : de 2,5 points jusqu'à deux lots à 2 points dès six lots. Hors du centre de Rennes, il augmente d'un demi-point en première couronne et d'un point en périphérie.{r.possible > 0 ? " Le loyer des lots vides est compté à 85 %, le temps de les relouer." : ""} Estimation fondée sur les taux de crédit actuels ({MARCHE.credit.source}) : elle est à refaire s'ils bougent.</p>
+                <p className="small soft" style={{ marginTop: 10 }}>Plus le revenu est réparti entre plusieurs occupants, plus l'écart demandé par un investisseur se réduit : de 2,5 points jusqu'à deux lots à 2 points dès six lots. Hors du centre de Rennes, il augmente d'un demi-point en première couronne et d'un point en périphérie.{r.possible > 0 ? " Le loyer des lots vides est compté à 85 %, le temps de les relouer." : ""}</p>
               </section>
+              <EffetTaux valeur={(c) => estimerImmeuble(f, c)?.central || 0}>
+                L'acheteur d'un immeuble entier demande un rendement au-dessus de son crédit. Si le crédit monte, il paie moins cher le même revenu ; s'il baisse, il peut payer plus. Taux retenu : {fmtPct(PRIME_FINANCEMENT.credit, 1)} hors assurance ({MARCHE.credit.source}).
+              </EffetTaux>
               {r.repere && <section className="card">
                 <h3>Les immeubles vendus à Rennes</h3>
                 <Lignes rows={[["Prix au m² le plus courant", `${fmtNum(r.repere.q1)} à ${fmtNum(r.repere.q3)} €`], ["Prix médian au m²", `${fmtNum(r.repere.med)} €`], ["Soit, pour votre surface", `${fmtE(arrondi(r.repere.low, 10000))} à ${fmtE(arrondi(r.repere.high, 10000))}`]]} />
