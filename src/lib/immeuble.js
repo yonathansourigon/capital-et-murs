@@ -4,7 +4,7 @@
    rendement dépasse le crédit de 2,5 points, jusqu'à 2 points quand le revenu est
    réparti entre plusieurs occupants, et davantage hors du centre de Rennes. Les travaux s'ajoutent au coût de l'acheteur.
    ========================================================================== */
-import { REPERES } from "../data/immeubles";
+import { repereImmeuble } from "../data/immeubles";
 import { acteEnMains, prixPourBudget } from "./acquisition";
 import { PRIME_FINANCEMENT } from "./config";
 import { effetSurface } from "./estimation";
@@ -38,13 +38,13 @@ export function estimerImmeuble(f, credit = PRIME_FINANCEMENT.credit) {
   if (!(central > 0)) return { impossible: true, revenu, travaux };
 
   const f2 = IMMEUBLE.fourchette + (possible > 0 || travaux > 0 ? IMMEUBLE.incertitude : 0);
-  const surface = n(f.surface), ref = n(f.nbLocaux) > 0 ? REPERES.mixte : REPERES.logements;
+  const surface = n(f.surface);
   return {
     central, low: central * (1 - f2), high: Math.max(central, Math.min(central * (1 + f2), prix(PRIME_FINANCEMENT.minimum + plus))),
     loyers, possible, revenu, travaux, lots, prime,
     rendementActe: revenu / (acteEnMains(central) + travaux), rendement: revenu / central,
     m2: surface ? central / surface : null,
-    repere: surface && f.commune === REPERES.commune ? { ...ref, low: ref.q1 * surface, high: ref.q3 * surface, mixte: ref === REPERES.mixte } : null,
+    repere: repereImmeuble({ ...f, surface }),
   };
 }
 

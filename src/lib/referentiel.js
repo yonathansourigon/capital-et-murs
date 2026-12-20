@@ -11,14 +11,16 @@ export const ASSETS = {
     // Taux : 4 annonces au centre de 6,9 à 7,9 % et un ensemble loué à Cesson vers 7,9 % (loyer ÷ prix
     // hors honoraires). Ce sont des prix demandés : + 0,25 point pour la négociation. Périphérie à vérifier.
     // Couronne : 8,0 % confirmé par cette vente de Cesson, signée en 2025 à 7,9 % du prix net vendeur.
-    // Prix (100 m², emplacement n°2) : calés le 19/12/2026 sur 278 ventes réelles, voir data/locaux.js.
-    // Loyers hors centre relevés (150 → 180, 90 → 120) : les anciens donnaient des valeurs 20 à 30 % sous
-    // les ventes réelles. Recoupés avec deux baux en place (Jacques-Cartier, Cesson) ; périphérie à vérifier.
-    taux: { centre: 0.075, secondaire: 0.080, peripherie: 0.085 }, loyer: { centre: 250, secondaire: 180, peripherie: 120 }, prix: { centre: 3300, secondaire: 2350, peripherie: 1600 } },
+    // Prix (100 m², emplacement n°2) : calés sur 450 ventes réelles (2023-2025), voir data/locaux.js.
+    // Loyers hors centre relevés (couronne 190, périphérie 155) : les anciens (150 et 90) donnaient des
+    // valeurs 10 à 40 % sous les ventes réelles. Recoupés avec deux baux en place (Jacques-Cartier, Cesson) ; périphérie à vérifier.
+    taux: { centre: 0.075, secondaire: 0.080, peripherie: 0.085 }, loyer: { centre: 250, secondaire: 190, peripherie: 155 }, prix: { centre: 3250, secondaire: 2400, peripherie: 2000 } },
   bureaux: { label: "Bureaux", income: true, pressure: 70, note: "demande placée en repli, stock obsolète en hausse",
-    taux: { centre: 0.0625, secondaire: 0.070, peripherie: 0.080 }, loyer: { centre: 215, secondaire: 165, peripherie: 130 }, prix: { centre: 3300, secondaire: 2300, peripherie: 1700 } },
+    // Couronne 7,0 → 7,5 % : bureaux loués en ZAC à Rennes affichés à 7,7 %, et grandes ventes sous l'ancien calcul.
+    // Périphérie : loyer 145 (Saint-Grégoire 151 €, BureauxLocaux) et prix relevé sur les ventes réelles.
+    taux: { centre: 0.0625, secondaire: 0.075, peripherie: 0.080 }, loyer: { centre: 215, secondaire: 165, peripherie: 145 }, prix: { centre: 3300, secondaire: 2300, peripherie: 2000 } },
   activite: { label: "Local d'activité", income: true, pressure: 25, note: "marché dynamique, demande soutenue",
-    taux: { centre: 0.0675, secondaire: 0.075, peripherie: 0.085 }, loyer: { centre: 140, secondaire: 110, peripherie: 90 }, prix: { centre: 1700, secondaire: 1400, peripherie: 1100 } },
+    taux: { centre: 0.0675, secondaire: 0.075, peripherie: 0.085 }, loyer: { centre: 140, secondaire: 110, peripherie: 105 }, prix: { centre: 1700, secondaire: 1400, peripherie: 1300 } },
   entrepot: { label: "Entrepôt / logistique", income: true, pressure: 30, note: "offre tendue sur le neuf aux normes",
     taux: { centre: 0.065, secondaire: 0.0725, peripherie: 0.080 }, loyer: { centre: 60, secondaire: 55, peripherie: 50 }, prix: { centre: 1450, secondaire: 1333, peripherie: 1100 } },
   immeuble: { label: "Immeuble de rapport", income: true, pressure: 45, note: "liquidité satisfaisante en deçà de 1 M€",
