@@ -55,7 +55,7 @@ export default function Prix() {
         </section>)}
 
         <section>
-          <h2>Dans les communes voisines</h2>
+          <h2>Commune par commune</h2>
           <div className="scroll" style={{ marginTop: 14 }}><table><thead><tr><th>Commune</th><th>Prix médian au m²</th><th>Prix le plus courant</th><th>Surface médiane</th><th>Ventes</th></tr></thead>
             <tbody className="num">{Object.entries(PRIX_COMMUNES).map(([c, [n, q1, med, q3, s]]) => <tr key={c}><td>{COMMUNES[c]}</td><td>{m2(med)}</td><td>{fmtNum(q1)} à {m2(q3)}</td><td>{s} m²</td><td>{n}</td></tr>)}</tbody>
           </table></div>
