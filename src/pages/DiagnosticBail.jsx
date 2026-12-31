@@ -1,10 +1,10 @@
 /* ============================================================================
-   src/pages/DiagnosticBail.jsx — Le loyer est-il à jour, et que dit le calendrier ?
+   src/pages/DiagnosticBail.jsx — Le loyer est-il à jour, et que dit le calendrier ?
    Lien pour les courriers : /diagnostic-bail?ref=A123
    Dépôt du bail et lecture par IA (components/DepotBail), ou saisie à la main.
    Calculs sur l'appareil du visiteur (lib/bail). Le loyer saisi alimente /estimer.
    ========================================================================== */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useDossier } from "../store/dossier";
 import { INDICES } from "../data/indices";
@@ -14,6 +14,7 @@ import { arrondiBas, fmtE, fmtPct } from "../lib/format";
 import { memoriserRef } from "../lib/lead";
 import { usePageMeta } from "../lib/seo";
 import { Bouton, Choix, Field, Hero, Lignes, Nombre } from "../components/ui";
+import Parcours, { Suite } from "../components/Parcours";
 import LeadForm from "../components/LeadForm";
 import DepotBail from "../components/DepotBail";
 import { versFormulaire } from "../lib/lecture";
@@ -24,8 +25,8 @@ const trimestres = (indice) => [["", "Choisir…"], ...Object.entries(INDICES[in
 const RENDEMENT = PRIME_FINANCEMENT.credit + PRIME_FINANCEMENT.central;
 
 export default function DiagnosticBail() {
-  usePageMeta("Bail commercial : votre loyer est-il à jour ?", "Propriétaire d'un local commercial : calculez le loyer après indexation ILC ou ILAT, le rappel possible et les échéances de votre bail. Gratuit, sans inscription.", { path: "/diagnostic-bail" });
-  const { dossier, setBien } = useDossier();
+  usePageMeta("Bail commercial : votre loyer est-il à jour ?", "Propriétaire d'un local commercial : calculez le loyer après indexation ILC ou ILAT, le rappel possible et les échéances de votre bail. Gratuit, sans inscription.", { path: "/diagnostic-bail" });
+  const { dossier, setBien, setBail } = useDossier();
   const [params] = useSearchParams();
   const naviguer = useNavigate();
   const [f, setF] = useState({ effet: "", clause: "oui", indice: "ilc", derniere: "", loyer: "", trimestre: "", encaisse: dossier.bien.loyerHTHC || "", pme: "oui" });
@@ -42,13 +43,17 @@ export default function DiagnosticBail() {
   const e = ok && echeances(effet, maintenant), points = ok && pointsBail({ clause: f.clause, loyer: +f.loyer, indice: f.indice }, r, e.prolonge);
   const max = ok && Math.max(...r.etapes.map((x) => x.loyer));
   const rappel = f.clause === "oui" ? r?.rappel : 0;
+  // Le résultat rejoint le dossier : le parcours et la décision s'en servent
+  const loyerDu = ok ? Math.round(r.loyer) : null, manque = ok && f.clause === "oui" ? Math.round(r.ecart) : 0;
+  useEffect(() => { if (loyerDu) setBail({ loyer: loyerDu, ecart: manque, clause: f.clause }); }, [loyerDu, manque, f.clause, setBail]);
   const estimer = () => { setBien({ occupe: true, loyerHTHC: +f.encaisse }); naviguer("/estimer"); };
 
   return (
     <>
-      <Hero titre={<>Votre bail commercial : <span className="gold">le loyer est-il à jour ?</span></>}>
+      <Hero titre="Votre bail commercial est-il à jour ?">
         <p>Déposez votre bail ou saisissez ses données : loyer après indexation, rappel possible, échéances et points à vérifier. Gratuit, sans inscription.</p>
       </Hero>
+      <Parcours etape="bail" />
       <div className="wrap body stack" style={{ gap: 34 }}>
         <DepotBail onLecture={recevoir} />
 
@@ -57,13 +62,13 @@ export default function DiagnosticBail() {
             <h3>{lu ? "Vérifiez les données relevées" : "Ou saisissez les données du bail"}</h3>
             {lu && <p className="note" style={{ marginBottom: 14 }}>Le bail indique le loyer de départ. Ajoutez le loyer encaissé aujourd'hui{lu.indice === "icc" ? ". Votre bail retient le coût de la construction (ICC), que ce calcul ne couvre pas : demandez-nous de le lire" : !f.trimestre ? " et le trimestre de référence, que la lecture n'a pas trouvé" : ""}.</p>}
             <Field label="Date d'effet du bail"><input type="date" value={f.effet} onChange={(x) => up("effet")(x.target.value)} /></Field>
-            <Choix label="Le bail prévoit-il une indexation chaque année ?" options={CLAUSE} value={f.clause} onChange={up("clause")} />
+            <Choix label="Le bail prévoit-il une indexation chaque année ?" options={CLAUSE} value={f.clause} onChange={up("clause")} />
             <Choix label="Indice du bail" hint={f.indice === "ilc" ? "Pour les commerces et les artisans." : "Pour les autres activités : bureaux, professions libérales…"} options={INDICES} value={f.indice} onChange={up("indice")} />
             <Field label="Dernière indexation appliquée" hint="Laissez vide si le loyer n'a jamais été indexé."><input type="date" value={f.derniere} onChange={(x) => up("derniere")(x.target.value)} /></Field>
             <Nombre label="Loyer annuel à cette date (€)" hint="Hors taxes et hors charges. Loyer de départ si aucune indexation." value={f.loyer} onChange={up("loyer")} placeholder="Ex. : 24 000" />
             <Field label="Trimestre de référence" hint={`${INDICES[f.indice].court} indiqué dans le bail ou sur le dernier avis d'indexation.`}><select value={f.trimestre} onChange={(x) => up("trimestre")(x.target.value)}>{trimestres(f.indice).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
             <Nombre label="Loyer annuel encaissé aujourd'hui (€)" hint="Hors taxes et hors charges." value={f.encaisse} onChange={up("encaisse")} placeholder="Ex. : 24 000" />
-            {f.indice === "ilc" && <Choix label="Votre locataire est-il une petite ou moyenne entreprise ?" hint="La hausse annuelle a été limitée à 3,5 % pour elles entre 2022 et 2024." options={PME} value={f.pme} onChange={up("pme")} />}
+            {f.indice === "ilc" && <Choix label="Votre locataire est-il une petite ou moyenne entreprise ?" hint="La hausse annuelle a été limitée à 3,5 % pour elles entre 2022 et 2024." options={PME} value={f.pme} onChange={up("pme")} />}
           </div>
 
           {!ok ? <div className="card" aria-live="polite"><h3>{futur ? "Vérifiez les dates" : "Votre résultat s'affichera ici"}</h3><p className="soft">{futur ? "La date d'effet et la dernière indexation doivent être passées." : "Il manque la date d'effet, les deux loyers ou le trimestre de référence. Munissez-vous du bail et du dernier avis d'échéance."}</p><p className="soft" style={{ marginTop: 10 }}>Le calcul couvre les indices depuis 2008. Pour une indexation plus ancienne, ou sur le coût de la construction (ICC), <a href="#avis">demandez-nous de lire votre bail</a>.</p></div> : (
@@ -99,6 +104,8 @@ export default function DiagnosticBail() {
             <ul className="todo">{points.map((p) => <li key={p.titre}><strong>{p.titre}</strong><span className="soft">{p.texte}</span></li>)}</ul>
           </div>
         </section>}
+
+        {ok && dossier.estimation && <Suite cle="decision" />}
 
         <section className="cols even" id="avis">
           <div>

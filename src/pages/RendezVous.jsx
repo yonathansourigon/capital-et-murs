@@ -12,7 +12,7 @@ export default function RendezVous() {
   const [f, setF] = useState({ objet: "estimation", msg: "" });
   return (
     <>
-      <Hero titre="Nous contacter"><p>Au bureau, {IDENTITE.adresse}, ou par téléphone au <a href={"tel:" + IDENTITE.telLien} style={{ color: "var(--gold)" }}>{IDENTITE.tel}</a>.</p></Hero>
+      <Hero titre="Nous contacter"><p>Au bureau, {IDENTITE.adresse}, ou par téléphone au <a href={"tel:" + IDENTITE.telLien}>{IDENTITE.tel}</a>.</p></Hero>
       <div className="wrap narrow body"><div className="card">
         <LeadForm type="rdv" bouton="Demander un rendez-vous" succes="Un conseiller vous rappelle pour fixer la date." payload={{ OBJET: OBJET[f.objet], MESSAGE: f.msg }}>
           <Choix label="Objet" options={OBJET} value={f.objet} onChange={(v) => setF((s) => ({ ...s, objet: v }))} />

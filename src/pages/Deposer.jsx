@@ -6,12 +6,14 @@ import { ASSETS, COMMUNES } from "../lib/referentiel";
 import { arrondiBas, fmtE } from "../lib/format";
 import { usePageMeta } from "../lib/seo";
 import { Choix, Field, Hero, Nombre } from "../components/ui";
+import Parcours from "../components/Parcours";
+import { INVESTISSEURS } from "../lib/identite";
 import LeadForm from "../components/LeadForm";
 
 const DOCS = ["Titre de propriété", "Bail commercial et avenants", "État locatif et quittancements", "Avis de taxe foncière", "Diagnostic de performance énergétique", "Diagnostic amiante", "État des risques", "Plans et attestation de surface", "Charges et règlement de copropriété"];
 
 export default function Deposer() {
-  usePageMeta("Confier la vente de vos murs commerciaux à Rennes", "Présentez votre local en toute confidentialité : un conseiller étudie le bail, le prix et les acquéreurs possibles.", { path: "/deposer" });
+  usePageMeta("Présenter vos murs commerciaux à des investisseurs", "Présentez votre local en toute confidentialité : un conseiller étudie le bail, le prix et les acquéreurs possibles.", { path: "/deposer" });
   const { dossier } = useDossier();
   const b = dossier.bien, e = dossier.estimation;
   const [f, setF] = useState({ adresse: "", asset: b.asset, surface: b.surface, loyer: b.occupe ? b.loyerHTHC : "", prix: e ? Math.round(e.central) : "", desc: "" });
@@ -19,7 +21,9 @@ export default function Deposer() {
   const up = (k) => (v) => setF((s) => ({ ...s, [k]: v }));
   return (
     <>
-      <Hero titre="Confier votre vente"><p>{e ? `Repris de votre bilan : valeur retenue ${fmtE(arrondiBas(e.central))}.` : <>Vous ne connaissez pas la valeur ? <Link to="/estimer" style={{ color: "var(--gold)" }}>Établissez d'abord votre bilan.</Link></>}</p></Hero>
+      <Hero titre="Présenter vos murs à nos investisseurs"><p>{e ? `Repris de votre bilan : valeur retenue ${fmtE(arrondiBas(e.central))}.` : <>Vous ne connaissez pas la valeur ? <Link to="/estimer">Établissez d'abord votre bilan.</Link></>}</p></Hero>
+      <Parcours etape="acheteurs" />
+      <div className="wrap"><ol className="methode"><li><strong>Nous lisons le bail</strong><span>Un conseiller vérifie le dossier et fixe le prix avec vous.</span></li><li><strong>Vous choisissez les destinataires</strong><span>Parmi nos {INVESTISSEURS} investisseurs, ceux dont la recherche correspond. Sans annonce publique.</span></li><li><strong>Vous recevez les offres</strong><span>Nous contrôlons leur financement et la priorité éventuelle du locataire.</span></li></ol></div>
       <div className="wrap body cols even">
         <div className="card">
           <LeadForm type="cedant" bouton="Transmettre à un conseiller" succes="Un conseiller étudie votre dossier et vous rappelle."
@@ -35,7 +39,7 @@ export default function Deposer() {
           </LeadForm>
         </div>
         <fieldset className="card">
-          <legend style={{ float: "left", width: "100%", fontFamily: "'DM Serif Display',Georgia,serif", fontSize: 20, marginBottom: 6 }}>Les pièces dont vous disposez</legend>
+          <legend style={{ float: "left", width: "100%", fontFamily: "'Lora Variable',Georgia,serif", fontSize: 20, marginBottom: 6 }}>Les pièces dont vous disposez</legend>
           <p className="soft small" style={{ clear: "both", marginBottom: 12 }}>Cochez simplement celles que vous avez. Vous les remettrez au conseiller ; rien n'est téléversé ici.</p>
           {DOCS.map((d) => <label className="check" key={d}><input type="checkbox" checked={docs.includes(d)} onChange={() => setDocs((l) => l.includes(d) ? l.filter((x) => x !== d) : [...l, d])} />{d}</label>)}
         </fieldset>

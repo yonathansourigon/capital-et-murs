@@ -11,6 +11,7 @@ import { calcIR, calcIS, calcExploitant } from "../lib/fiscalite";
 import { FISCAL } from "../lib/config";
 import { fmtE, fmtPct, clamp } from "../lib/format";
 import { usePageMeta } from "../lib/seo";
+import { Hero } from "../components/ui";
 import { C, mono, serif, ui } from "../theme";
 
 const REG = {
@@ -34,11 +35,11 @@ export default function Fiscalite() {
 
   if (!estim) {
     return (
-      <div style={{ background: C.paper, minHeight: "100vh", fontFamily: "'DM Sans',system-ui,sans-serif" }}>
+      <div style={{ background: C.paper, minHeight: "100vh" }}>
         <div style={{ maxWidth: 640, margin: "0 auto", padding: "80px 20px", textAlign: "center", color: C.inkSoft }}>
           <h1 style={{ ...serif, fontWeight: 400, color: C.ink }}>Estimez d'abord l'actif</h1>
           <p>Le prix de cession est repris de votre estimation.</p>
-          <Link to="/estimer" style={{ display: "inline-block", marginTop: 12, background: C.blue, color: "#fff", padding: "12px 18px", borderRadius: 10, textDecoration: "none", fontWeight: 700 }}>Aller à l'estimation →</Link>
+          <Link to="/estimer" style={{ display: "inline-block", marginTop: 12, background: C.blue, color: "#fff", padding: "12px 18px", borderRadius: 2, textDecoration: "none", fontWeight: 700 }}>Aller à l'estimation</Link>
         </div>
       </div>
     );
@@ -54,18 +55,12 @@ export default function Fiscalite() {
   const d = all[detail];
 
   return (
-    <div style={{ background: C.paper, minHeight: "100vh", fontFamily: "'DM Sans',system-ui,sans-serif", color: C.ink }}>
-      <div style={{ background: `linear-gradient(160deg,${C.navy},${C.navy2})`, color: "#fff", padding: "34px 20px 40px" }}>
-        <div style={{ maxWidth: 1040, margin: "0 auto" }}>
-          <span style={{ color: C.bronze, fontSize: 12, letterSpacing: 2, textTransform: "uppercase", fontWeight: 700 }}>Fiscalité de cession · immobilier d'entreprise</span>
-          <h1 style={{ ...serif, fontWeight: 400, fontSize: "clamp(24px,4vw,38px)", margin: "10px 0 6px" }}>Quel produit net selon votre structure ?</h1>
-          <p style={{ color: "#c4cee0", maxWidth: 620, fontSize: 15.5, margin: 0 }}>Prix de cession repris de votre estimation : {fmtE(prixVente)}.</p>
-        </div>
-      </div>
+    <div style={{ background: C.paper, minHeight: "100vh", color: C.ink }}>
+      <Hero titre="Quel montant net selon votre structure ?"><p>Prix de vente repris de votre estimation : {fmtE(prixVente)}.</p></Hero>
 
-      <div style={{ maxWidth: 1040, margin: "0 auto", padding: "26px 20px 70px" }} className="cols">
+      <div className="wrap body cols">
         <div style={ui.card}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: C.bronzeDeep, letterSpacing: 1, textTransform: "uppercase", marginBottom: 12 }}>L'opération</div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: C.bronzeDeep, marginBottom: 12 }}>L'opération</div>
           <Field label="Prix de cession (€)" hint="Verrouillé — issu de l'estimation"><input style={{ ...ui.input, background: C.paper, color: C.inkSoft }} value={Math.round(prixVente)} readOnly /></Field>
           <Field label="Prix d'acquisition (€)"><input style={ui.input} type="number" value={situation.prixAchat} onChange={(e) => up("prixAchat", +e.target.value)} /></Field>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: 10, alignItems: "end" }}>
@@ -96,18 +91,18 @@ export default function Fiscalite() {
                       <span style={{ fontSize: 13.5, fontWeight: 700 }}>{reg.label}{isIS && opt.distribuer ? " · après distribution" : ""}</span>
                       <span style={{ ...mono, fontSize: 16, fontWeight: 800, color: reg.color }}>{fmtE(r.net)}</span>
                     </div>
-                    <div style={{ height: 26, background: "#f0ece3", borderRadius: 7, overflow: "hidden" }}>
-                      <div style={{ width: `${clamp((r.net / maxNet) * 100, 4, 100)}%`, height: "100%", background: reg.color, borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "flex-end", paddingRight: 8 }}><span style={{ ...mono, fontSize: 11, color: "#fff", fontWeight: 700 }}>imposition {fmtE(r.impot)}</span></div>
+                    <div style={{ height: 26, background: C.blueSoft, borderRadius: 0, overflow: "hidden" }}>
+                      <div style={{ width: `${clamp((r.net / maxNet) * 100, 4, 100)}%`, height: "100%", background: reg.color, borderRadius: 0, display: "flex", alignItems: "center", justifyContent: "flex-end", paddingRight: 8 }}><span style={{ ...mono, fontSize: 11, color: "#fff", fontWeight: 700 }}>imposition {fmtE(r.impot)}</span></div>
                     </div>
                   </div>
                 );
               })}
             </div>
-            <div style={{ marginTop: 16, padding: "12px 14px", background: C.blueSoft, borderRadius: 10, fontSize: 13, lineHeight: 1.5 }}>Un écart de <strong>{fmtE(ecart)}</strong> sépare les régimes. La détention longue favorise la détention directe (exonération à 22 et 30 ans) ; la société à l'IS, très efficiente en détention, devient la plus coûteuse à la cession dès lors que l'actif est largement amorti.</div>
+            <div style={{ marginTop: 16, padding: "12px 14px", background: C.blueSoft, borderRadius: 2, fontSize: 13, lineHeight: 1.5 }}>Un écart de <strong>{fmtE(ecart)}</strong> sépare les régimes. La détention longue favorise la détention directe (exonération à 22 et 30 ans) ; la société à l'IS, très efficiente en détention, devient la plus coûteuse à la cession dès lors que l'actif est largement amorti.</div>
           </div>
 
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {Object.entries(REG).map(([k, reg]) => <button key={k} onClick={() => setDetail(k)} style={{ flex: 1, minWidth: 110, border: `1.5px solid ${detail === k ? reg.color : C.line}`, background: detail === k ? reg.color : "#fff", color: detail === k ? "#fff" : C.inkSoft, borderRadius: 10, padding: "10px", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>{reg.short}</button>)}
+            {Object.entries(REG).map(([k, reg]) => <button key={k} onClick={() => setDetail(k)} style={{ flex: 1, minWidth: 110, border: `1.5px solid ${detail === k ? reg.color : C.line}`, background: detail === k ? reg.color : "#fff", color: detail === k ? "#fff" : C.inkSoft, borderRadius: 2, padding: "10px", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>{reg.short}</button>)}
           </div>
 
           <div style={{ ...ui.card, borderTop: `4px solid ${REG[detail].color}` }}>
@@ -139,8 +134,8 @@ export default function Fiscalite() {
               <Row l="Imposition totale" v={fmtE(d.impot)} col={C.bad} strong /><Row l="Taux effectif" v={fmtPct(d.taux, 1)} />
             </div>)}
 
-            <div style={{ marginTop: 16, background: C.navy, color: "#fff", borderRadius: 11, padding: "16px 18px" }}>
-              <div style={{ fontSize: 11.5, color: "#b9c7d4", letterSpacing: 1, textTransform: "uppercase", marginBottom: 8 }}>Produit net de cession — {REG[detail].label}</div>
+            <div style={{ marginTop: 16, background: C.navy, color: "#fff", borderRadius: 2, padding: "16px 18px" }}>
+              <div style={{ fontSize: 11.5, color: "#b9c7d4", marginBottom: 8 }}>Produit net de cession — {REG[detail].label}</div>
               <Row l="Prix de cession" v={fmtE(prixVente)} col="#cdd8ea" /><Row l="− Imposition" v={"− " + fmtE(d.impot)} col="#e3a89b" />
               <Row l="− Capital restant dû" v={"− " + fmtE(+situation.crd || 0)} col="#e3a89b" /><Row l="− Mainlevée" v={mainlevee ? "− " + fmtE(mainlevee) : "—"} col="#e3a89b" />
               <div style={{ borderTop: "1px solid #1d2d49", margin: "8px 0" }} />

@@ -15,10 +15,10 @@ function load() {
     const raw = sessionStorage.getItem(KEY);
     if (raw) {
       const d = JSON.parse(raw);
-      return { bien: { ...DEFAULT_BIEN, ...d.bien }, estimation: d.estimation || null, situation: { ...DEFAULT_SITUATION, ...d.situation } };
+      return { bien: { ...DEFAULT_BIEN, ...d.bien }, estimation: d.estimation || null, bail: d.bail || null, situation: { ...DEFAULT_SITUATION, ...d.situation } };
     }
   } catch (_) {}
-  return { bien: DEFAULT_BIEN, estimation: null, situation: DEFAULT_SITUATION };
+  return { bien: DEFAULT_BIEN, estimation: null, bail: null, situation: DEFAULT_SITUATION };
 }
 
 export function DossierProvider({ children }) {
@@ -31,10 +31,12 @@ export function DossierProvider({ children }) {
   const setBien = useCallback((patch) => setDossier((d) => ({ ...d, bien: { ...d.bien, ...patch }, estimation: null })), []);
   const setEstimation = useCallback((estimation) => setDossier((d) => ({ ...d, estimation })), []);
   const setSituation = useCallback((patch) => setDossier((d) => ({ ...d, situation: { ...d.situation, ...patch } })), []);
-  const reset = useCallback(() => setDossier({ bien: DEFAULT_BIEN, estimation: null, situation: DEFAULT_SITUATION }), []);
+  /* Résultat du diagnostic de bail : { loyer, ecart, rappel, clause } */
+  const setBail = useCallback((bail) => setDossier((d) => ({ ...d, bail })), []);
+  const reset = useCallback(() => setDossier({ bien: DEFAULT_BIEN, estimation: null, bail: null, situation: DEFAULT_SITUATION }), []);
 
   return (
-    <DossierContext.Provider value={{ dossier, setBien, setEstimation, setSituation, reset }}>
+    <DossierContext.Provider value={{ dossier, setBien, setEstimation, setSituation, setBail, reset }}>
       {children}
     </DossierContext.Provider>
   );

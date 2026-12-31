@@ -115,4 +115,5 @@ export const DEFAULT_BIEN = {
 };
 export const DEFAULT_SITUATION = {
   regime: "particulier", prixAchat: "", annees: 12, crd: "", amort: "", capex: "", remploi: 5.0, frais: "", travaux: "",
+  dureePret: "", horizon: 5, evolution: 1, tmi: 30,
 };

@@ -52,7 +52,7 @@ export default function Immeuble() {
 
   return (
     <>
-      <Hero titre={<>Vendre un immeuble entier : <span className="gold">sa valeur, et ce qu'il vous restera.</span></>}>
+      <Hero titre={<>Vendre un immeuble entier : <span>sa valeur, et ce qu'il vous restera.</span></>}>
         <p>Immeuble de rapport ou mixte, avec commerces et logements, détenu en pleine propriété. Reprenez les loyers de votre état locatif : le résultat s'affiche aussitôt.</p>
       </Hero>
       <div className="wrap body stack" style={{ gap: 34 }}>

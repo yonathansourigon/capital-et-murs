@@ -37,3 +37,9 @@ export const HONORAIRES = {
     { nom: "Mandat simple", valeurs: [9500, 0.065, 0.06, 0.055, 0.05] },
   ],
 };
+
+/* Clientèle d'investisseurs, chiffre donné par l'agence le 31/12/2026. Il est affiché
+   sur le site : à tenir à jour, et à pouvoir justifier (fichier clients, inscrits). */
+export const INVESTISSEURS = 500;
+/* Année mise en avant dans le parcours « conserver ou vendre » */
+export const ANNEE_DECISION = 2027;

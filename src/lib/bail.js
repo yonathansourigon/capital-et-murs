@@ -69,6 +69,7 @@ export function pointsBail({ clause, loyer, indice = "ilc" }, r, prolonge) {
   if (loyer > 0 && Math.abs(r.loyer / loyer - 1) > 0.25) add("Variation de plus de 25 %", "Au-delà de ce seuil, chacune des parties peut demander la fixation du loyer à la valeur locative.");
   if (prolonge) add("Rechercher un renouvellement signé", "À défaut, le bail se poursuit en tacite prolongation. Au-delà de douze ans, le loyer de renouvellement n'est plus plafonné.");
   if (indice === "ilat") add("Confirmer que l'ILAT convient", "Il concerne les activités autres que commerciales et artisanales : bureaux ou professions libérales, par exemple. Pour un commerce, l'indice attendu est l'ILC.");
+  if (indice === "ilc") add("Confirmer que l'ILC convient", "Il vise le commerce et l'artisanat. Pour une profession libérale ou des bureaux, l'indice attendu est l'ILAT : une clause mal choisie peut être contestée. Faites-la vérifier avant tout rappel.");
   if (indice === "ilc") add("Paiement mensuel du loyer", "Depuis la loi du 26 mai 2026, un locataire commerçant ou artisan à jour de ses loyers peut le demander, même pour un bail en cours.");
   add("Garanties en cas de vente", "Depuis le 26 août 2026, l'acquéreur doit restituer le dépôt de garantie au locataire, et les autres garanties prennent fin avec la vente.");
   return p;
