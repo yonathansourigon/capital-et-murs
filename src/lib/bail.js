@@ -1,12 +1,12 @@
 /* ============================================================================
    src/lib/bail.js — Diagnostic du bail (source unique)
-   1. loyer après indexation annuelle sur l'ILC, plafond PME compris ;
+   1. loyer après indexation annuelle sur l'ILC (plafond PME compris) ou l'ILAT ;
    2. rappel possible sur cinq ans au plus ;
    3. échéances d'un bail de neuf ans ;
    4. points à vérifier.
    Diagnostic indicatif : ne remplace ni la lecture du bail ni un conseil juridique.
    ========================================================================== */
-import { ILC, PLAFOND_PME } from "../data/ilc";
+import { INDICES, PLAFOND_PME } from "../data/indices";
 import { fmtE } from "./format";
 
 const JOUR = 864e5;
@@ -23,9 +23,10 @@ export function decaler(d, ans, mois = 0) {
 
 /**
  * Loyer dû année après année, à partir de la dernière indexation appliquée.
- * @param {{loyer:number, encaisse:number, derniere:Date, trimestre:string, pme:boolean}} p
+ * @param {{loyer:number, encaisse:number, derniere:Date, trimestre:string, pme:boolean, indice?:"ilc"|"ilat"}} p
  */
-export function indexer({ loyer, encaisse, derniere, trimestre, pme }, aujourdhui = new Date()) {
+export function indexer({ loyer, encaisse, derniere, trimestre, pme, indice = "ilc" }, aujourdhui = new Date()) {
+  const { serie } = INDICES[indice];
   const [an, t] = trimestre.split("-");
   const etapes = [{ date: derniere, trimestre, loyer, variation: 0, plafonne: false }];
   let courant = loyer, incomplet = false;
@@ -33,9 +34,9 @@ export function indexer({ loyer, encaisse, derniere, trimestre, pme }, aujourdhu
     const date = decaler(derniere, n);
     if (date > aujourdhui) break;
     const k = `${+an + n}-${t}`, avant = `${+an + n - 1}-${t}`;
-    if (!ILC[k]) { incomplet = true; break; }
-    let variation = ILC[k] / ILC[avant] - 1;
-    const plafonne = pme && PLAFOND_PME.trimestres.includes(k) && variation > PLAFOND_PME.taux;
+    if (!serie[k]) { incomplet = true; break; }
+    let variation = serie[k] / serie[avant] - 1;
+    const plafonne = indice === "ilc" && pme && PLAFOND_PME.trimestres.includes(k) && variation > PLAFOND_PME.taux;
     if (plafonne) variation = PLAFOND_PME.taux;
     courant *= 1 + variation;
     etapes.push({ date, trimestre: k, loyer: courant, variation, plafonne });
@@ -59,7 +60,7 @@ export function echeances(effet, aujourdhui = new Date()) {
   return { dates: l, prolonge: neuf <= aujourdhui };
 }
 
-export function pointsBail({ clause, loyer }, r, prolonge) {
+export function pointsBail({ clause, loyer, indice = "ilc" }, r, prolonge) {
   const p = [], add = (titre, texte) => p.push({ titre, texte });
   if (clause === "verifier") add("Lire la clause d'indexation", "Sans clause annuelle valable, l'indexation n'est pas automatique et aucun rappel ne peut être réclamé à ce titre.");
   if (clause === "non") add("Demander la révision triennale", "Sans clause d'indexation, la révision se demande au locataire et ne vaut que pour l'avenir.");
@@ -67,7 +68,8 @@ export function pointsBail({ clause, loyer }, r, prolonge) {
   if (r.ecart < -1) add("Loyer encaissé supérieur au calcul", "Vérifiez les indexations passées : un trop-perçu peut être réclamé par le locataire.");
   if (loyer > 0 && Math.abs(r.loyer / loyer - 1) > 0.25) add("Variation de plus de 25 %", "Au-delà de ce seuil, chacune des parties peut demander la fixation du loyer à la valeur locative.");
   if (prolonge) add("Rechercher un renouvellement signé", "À défaut, le bail se poursuit en tacite prolongation. Au-delà de douze ans, le loyer de renouvellement n'est plus plafonné.");
-  add("Paiement mensuel du loyer", "Depuis la loi du 26 mai 2026, un locataire commerçant ou artisan à jour de ses loyers peut le demander, même pour un bail en cours.");
+  if (indice === "ilat") add("Confirmer que l'ILAT convient", "Il concerne les activités autres que commerciales et artisanales : bureaux ou professions libérales, par exemple. Pour un commerce, l'indice attendu est l'ILC.");
+  if (indice === "ilc") add("Paiement mensuel du loyer", "Depuis la loi du 26 mai 2026, un locataire commerçant ou artisan à jour de ses loyers peut le demander, même pour un bail en cours.");
   add("Garanties en cas de vente", "Depuis le 26 août 2026, l'acquéreur doit restituer le dépôt de garantie au locataire, et les autres garanties prennent fin avec la vente.");
   return p;
 }

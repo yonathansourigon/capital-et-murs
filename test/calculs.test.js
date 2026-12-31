@@ -344,7 +344,7 @@ test("ventes réelles : échantillon local, sans appel réseau", () => {
 });
 
 // ---- Diagnostic de bail ----
-import { ILC, PLAFOND_PME } from "../src/data/ilc";
+import { ILAT, ILC, PLAFOND_PME } from "../src/data/indices";
 import { decaler, echeances, indexer, jour, pointsBail } from "../src/lib/bail";
 const LE = new Date(2026, 11, 31);
 const bail = (p) => indexer({ loyer: 24000, encaisse: 24000, derniere: jour("2020-10-01"), trimestre: "2020-2", pme: true, ...p }, LE);
@@ -371,7 +371,9 @@ test("bail : dates et échéances", () => {
   assert.equal(echeances(jour("2024-03-01"), LE).dates[0][0], "Prochaine échéance triennale"); assert.equal(echeances(jour("2012-03-01"), LE).prolonge, true);
   for (const clause of ["oui", "non", "verifier"]) assert.ok(pointsBail({ clause, loyer: 24000 }, bail(), true).length >= 3);
 });
-test("ILC : série continue, plafond de huit trimestres", () => {
+test("ILC et ILAT : séries continues et complètes, plafond de huit trimestres", () => {
+  assert.deepEqual(Object.keys(ILAT), Object.keys(ILC)); assert.ok(Object.values(ILAT).every((x) => x > 110 && x < 200));
+  proche(ILAT["2026-3"] / ILAT["2025-3"] - 1, 0.0128, 5e-5); proche(ILC["2026-3"] / ILC["2025-3"] - 1, 0.0103, 5e-5); proche(ILAT["2023-1"] / ILAT["2022-1"] - 1, 0.0651, 5e-5);
   const k = Object.keys(ILC); k.forEach((x, i) => { if (i) { const [a, t] = k[i - 1].split("-").map(Number); assert.equal(x, t === 4 ? `${a + 1}-1` : `${a}-${t + 1}`); } assert.ok(ILC[x] > 100 && ILC[x] < 200); });
   assert.equal(PLAFOND_PME.trimestres.length, 8);
 });
@@ -380,4 +382,10 @@ test("diagnostic de bail : la demande arrive avec son objet et sa référence", 
   const r = await avec(async (u, o) => { appels.push([u, JSON.parse(o.body)]); return new Response("{}", { status: 201 }); },
     () => lead(post({ type: "diagnostic_bail", email: "c@d.fr", nom: "Ana", ref: "B7", payload: { LOYER: 24000 } })));
   const m = appels.find(([u]) => u.includes("smtp"))[1]; assert.equal(r.statusCode, 200); assert.ok(m.subject.startsWith("Diagnostic de bail") && m.htmlContent.includes("B7"));
+});
+test("bail : l'ILAT s'applique sans plafond PME, et adapte les points à vérifier", () => {
+  const r = bail({ indice: "ilat", pme: true });
+  proche(r.loyer, 24000 * ILAT["2026-2"] / ILAT["2020-2"], 1e-6); assert.ok(!r.etapes.some((e) => e.plafonne));
+  const titres = (indice) => pointsBail({ clause: "oui", loyer: 24000, indice }, r, false).map((p) => p.titre);
+  assert.ok(titres("ilat").some((t) => t.includes("ILAT")) && !titres("ilat").includes("Paiement mensuel du loyer") && titres("ilc").includes("Paiement mensuel du loyer"));
 });

@@ -39,8 +39,8 @@ est calé sur 36 loyers affichés à Rennes en décembre 2026. Actualiser aussi 
 de crédit fixe le rendement plancher acte en mains (crédit + 2,5 points pour un actif ordinaire, jusqu'à + 2 points pour les meilleurs)
 et fait évoluer toutes les estimations (`SENSIBILITE_CREDIT` dans `src/lib/config.js`).
 
-Chaque trimestre aussi : ajouter le nouvel indice des loyers commerciaux dans
-`src/data/ilc.js`, utilisé par le diagnostic de bail.
+Chaque trimestre aussi : ajouter les nouveaux indices ILC et ILAT dans
+`src/data/indices.js`, utilisés par le diagnostic de bail.
 
 Après modification de `worker/dvf-commercial-worker.js`, redéployer le Worker
 Cloudflare `capitaletmurs-dvf`.
