@@ -1,6 +1,7 @@
 /* ============================================================================
    src/pages/DiagnosticBail.jsx — Le loyer est-il à jour, et que dit le calendrier ?
    Lien pour les courriers : /diagnostic-bail?ref=A123
+   Dépôt du bail et lecture par IA (components/DepotBail), ou saisie à la main.
    Calculs sur l'appareil du visiteur (lib/bail). Le loyer saisi alimente /estimer.
    ========================================================================== */
 import { useState } from "react";
@@ -14,6 +15,8 @@ import { memoriserRef } from "../lib/lead";
 import { usePageMeta } from "../lib/seo";
 import { Bouton, Choix, Field, Hero, Lignes, Nombre } from "../components/ui";
 import LeadForm from "../components/LeadForm";
+import DepotBail from "../components/DepotBail";
+import { versFormulaire } from "../lib/lecture";
 
 const CLAUSE = { oui: "Oui", verifier: "Je ne sais pas", non: "Non" };
 const PME = { oui: "Oui, moins de 250 salariés", non: "Non, grande entreprise" };
@@ -27,6 +30,8 @@ export default function DiagnosticBail() {
   const naviguer = useNavigate();
   const [f, setF] = useState({ effet: "", clause: "oui", indice: "ilc", derniere: "", loyer: "", trimestre: "", encaisse: dossier.bien.loyerHTHC || "", pme: "oui" });
   const [adresse, setAdresse] = useState("");
+  const [lu, setLu] = useState(null);
+  const recevoir = (l) => { setLu(l); if (l) setF((s) => ({ ...s, ...versFormulaire(l) })); };
   const up = (k) => (v) => setF((s) => ({ ...s, [k]: v }));
   useState(() => memoriserRef(params.get("ref"))); // avant le premier rendu du formulaire, qui affiche la référence
 
@@ -42,12 +47,15 @@ export default function DiagnosticBail() {
   return (
     <>
       <Hero titre={<>Votre bail commercial : <span className="gold">le loyer est-il à jour ?</span></>}>
-        <p>Calculez le loyer après indexation, le rappel possible et les prochaines échéances. Gratuit, sans inscription.</p>
+        <p>Déposez votre bail ou saisissez ses données : loyer après indexation, rappel possible, échéances et points à vérifier. Gratuit, sans inscription.</p>
       </Hero>
       <div className="wrap body stack" style={{ gap: 34 }}>
+        <DepotBail onLecture={recevoir} />
+
         <section className="cols">
           <div className="card">
-            <h3>Votre bail</h3>
+            <h3>{lu ? "Vérifiez les données relevées" : "Ou saisissez les données du bail"}</h3>
+            {lu && <p className="note" style={{ marginBottom: 14 }}>Le bail indique le loyer de départ. Ajoutez le loyer encaissé aujourd'hui{lu.indice === "icc" ? ". Votre bail retient le coût de la construction (ICC), que ce calcul ne couvre pas : demandez-nous de le lire" : !f.trimestre ? " et le trimestre de référence, que la lecture n'a pas trouvé" : ""}.</p>}
             <Field label="Date d'effet du bail"><input type="date" value={f.effet} onChange={(x) => up("effet")(x.target.value)} /></Field>
             <Choix label="Le bail prévoit-il une indexation chaque année ?" options={CLAUSE} value={f.clause} onChange={up("clause")} />
             <Choix label="Indice du bail" hint={f.indice === "ilc" ? "Pour les commerces et les artisans." : "Pour les autres activités : bureaux, professions libérales…"} options={INDICES} value={f.indice} onChange={up("indice")} />
@@ -58,7 +66,7 @@ export default function DiagnosticBail() {
             {f.indice === "ilc" && <Choix label="Votre locataire est-il une petite ou moyenne entreprise ?" hint="La hausse annuelle a été limitée à 3,5 % pour elles entre 2022 et 2024." options={PME} value={f.pme} onChange={up("pme")} />}
           </div>
 
-          {!ok ? <div className="card" aria-live="polite"><h3>{futur ? "Vérifiez les dates" : "Votre résultat s'affichera ici"}</h3><p className="soft">{futur ? "La date d'effet et la dernière indexation doivent être passées." : "Il manque la date d'effet, les deux loyers ou le trimestre de référence. Munissez-vous du bail et du dernier avis d'échéance."}</p><p className="soft" style={{ marginTop: 10 }}>Le calcul couvre les indices depuis 2019. Pour une indexation plus ancienne, ou sur le coût de la construction (ICC), <a href="#avis">demandez-nous de lire votre bail</a>.</p></div> : (
+          {!ok ? <div className="card" aria-live="polite"><h3>{futur ? "Vérifiez les dates" : "Votre résultat s'affichera ici"}</h3><p className="soft">{futur ? "La date d'effet et la dernière indexation doivent être passées." : "Il manque la date d'effet, les deux loyers ou le trimestre de référence. Munissez-vous du bail et du dernier avis d'échéance."}</p><p className="soft" style={{ marginTop: 10 }}>Le calcul couvre les indices depuis 2008. Pour une indexation plus ancienne, ou sur le coût de la construction (ICC), <a href="#avis">demandez-nous de lire votre bail</a>.</p></div> : (
             <div className="stack" aria-live="polite">
               <div className="value">
                 <div className="sub">{f.clause === "non" ? "Loyer après révision à demander, indicatif" : "Loyer annuel après indexation, " + INDICES[f.indice].court}</div>
@@ -94,14 +102,14 @@ export default function DiagnosticBail() {
 
         <section className="cols even" id="avis">
           <div>
-            <h2>Faites lire votre bail</h2>
-            <p className="soft" style={{ marginTop: 10 }}>Le calcul dépend de ce que le bail prévoit réellement. Nous vérifions l'indexation, les échéances, la répartition des charges et les garanties, puis nous vous disons ce que ces points changent pour la valeur de vos murs.</p>
+            <h2>Faites confirmer ce diagnostic</h2>
+            <p className="soft" style={{ marginTop: 10 }}>Une lecture automatique ne remplace pas l'œil d'un professionnel. Nous relisons le bail, vérifions l'indexation, les échéances, la répartition des charges et les garanties, puis nous vous disons ce que ces points changent pour la valeur de vos murs.</p>
             <p className="soft" style={{ marginTop: 10 }}>Cette lecture est gratuite et ne vous engage pas à vendre. Votre locataire n'est pas contacté.</p>
             <p className="small soft" style={{ marginTop: 14 }}>Diagnostic indicatif, qui ne constitue pas une consultation juridique. Indices INSEE : <a href="https://www.insee.fr/fr/statistiques/9053531">ILC</a> et <a href="https://www.insee.fr/fr/statistiques/9053539">ILAT</a>. Loi du 26 mai 2026 : <a href="https://entreprendre.service-public.gouv.fr/actualites/A18929">Service Public</a>.</p>
           </div>
           <div className="card">
             <LeadForm type="diagnostic_bail" bouton="Demander la lecture de mon bail" succes="Nous vous répondons pour convenir de la transmission de votre bail."
-              payload={{ ADRESSE: adresse, ACTIF: "Murs commerciaux", LOYER: f.encaisse, DATE_BAIL: f.effet, INDEXATION: CLAUSE[f.clause], INDICE: INDICES[f.indice].court, ...(ok ? { LOYER_INDEXE: Math.round(r.loyer), RAPPEL_POSSIBLE: f.clause === "verifier" ? "à vérifier" : Math.round(rappel) } : {}) }}>
+              payload={{ ADRESSE: adresse, ACTIF: "Murs commerciaux", LOYER: f.encaisse, DATE_BAIL: f.effet, INDEXATION: CLAUSE[f.clause], INDICE: INDICES[f.indice].court, ...(ok ? { LOYER_INDEXE: Math.round(r.loyer), RAPPEL_POSSIBLE: f.clause === "verifier" ? "à vérifier" : Math.round(rappel) } : {}), ...(lu ? { LECTURE_IA: lu.constats.map((c) => c.texte).join(" · ").slice(0, 1400), DESTINATION: lu.destination } : {}) }}>
               <Field label="Adresse du local"><input value={adresse} onChange={(x) => setAdresse(x.target.value)} autoComplete="off" /></Field>
             </LeadForm>
           </div>

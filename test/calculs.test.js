@@ -372,9 +372,9 @@ test("bail : dates et échéances", () => {
   for (const clause of ["oui", "non", "verifier"]) assert.ok(pointsBail({ clause, loyer: 24000 }, bail(), true).length >= 3);
 });
 test("ILC et ILAT : séries continues et complètes, plafond de huit trimestres", () => {
-  assert.deepEqual(Object.keys(ILAT), Object.keys(ILC)); assert.ok(Object.values(ILAT).every((x) => x > 110 && x < 200));
+  assert.deepEqual(Object.keys(ILAT), Object.keys(ILC)); assert.ok(Object.values(ILAT).every((x) => x > 98 && x < 200));
   proche(ILAT["2026-3"] / ILAT["2025-3"] - 1, 0.0128, 5e-5); proche(ILC["2026-3"] / ILC["2025-3"] - 1, 0.0103, 5e-5); proche(ILAT["2023-1"] / ILAT["2022-1"] - 1, 0.0651, 5e-5);
-  const k = Object.keys(ILC); k.forEach((x, i) => { if (i) { const [a, t] = k[i - 1].split("-").map(Number); assert.equal(x, t === 4 ? `${a + 1}-1` : `${a}-${t + 1}`); } assert.ok(ILC[x] > 100 && ILC[x] < 200); });
+  const k = Object.keys(ILC); k.forEach((x, i) => { if (i) { const [a, t] = k[i - 1].split("-").map(Number); assert.equal(x, t === 4 ? `${a + 1}-1` : `${a}-${t + 1}`); } assert.ok(ILC[x] >= 100 && ILC[x] < 200); if (i) for (const t of [ILC, ILAT]) assert.ok(Math.abs(t[x] / t[k[i - 1]] - 1) < 0.03, x); });
   assert.equal(PLAFOND_PME.trimestres.length, 8);
 });
 test("diagnostic de bail : la demande arrive avec son objet et sa référence", async () => {
@@ -388,4 +388,47 @@ test("bail : l'ILAT s'applique sans plafond PME, et adapte les points à vérifi
   proche(r.loyer, 24000 * ILAT["2026-2"] / ILAT["2020-2"], 1e-6); assert.ok(!r.etapes.some((e) => e.plafonne));
   const titres = (indice) => pointsBail({ clause: "oui", loyer: 24000, indice }, r, false).map((p) => p.titre);
   assert.ok(titres("ilat").some((t) => t.includes("ILAT")) && !titres("ilat").includes("Paiement mensuel du loyer") && titres("ilc").includes("Paiement mensuel du loyer"));
+});
+
+// ---- Lecture du bail par IA ----
+import { nettoyerLecture, SCHEMA, versFormulaire } from "../src/lib/lecture";
+import lireBail from "../netlify/functions/bail";
+const LU = { document: "bail", date_effet: "2020-10-01", duree_annees: 9, loyer_annuel: 24000, article_loyer: "Article 5", clause: "oui", indice: "ilc", trimestre: "2020-2", article_indexation: "Article 6", destination: "Boulangerie", depot_garantie: 6000, taxe_fonciere: "locataire", constats: [{ theme: "indexation", niveau: "attention", texte: "La clause ne joue qu'à la hausse.", article: "Article 6" }] };
+
+test("lecture : seules des valeurs connues et plausibles passent", () => {
+  assert.deepEqual(nettoyerLecture(LU), LU);
+  const n = nettoyerLecture({ ...LU, date_effet: "2020-13-45", loyer_annuel: -5, clause: "x", indice: "y", trimestre: "1999-9", duree_annees: 400, constats: [...Array(20).fill(LU.constats[0]), { texte: "" }] });
+  assert.equal(n.date_effet, ""); assert.equal(n.loyer_annuel, 0); assert.equal(n.clause, "incertain"); assert.equal(n.indice, "inconnu"); assert.equal(n.trimestre, ""); assert.equal(n.duree_annees, 0); assert.equal(n.constats.length, 8);
+  assert.equal(nettoyerLecture(null), null);
+});
+test("lecture : report dans le formulaire, sans deviner l'indice ni le loyer encaissé", () => {
+  assert.deepEqual(versFormulaire(LU), { effet: "2020-10-01", derniere: "", clause: "oui", loyer: 24000, indice: "ilc", trimestre: "2020-2" });
+  const icc = versFormulaire({ ...LU, indice: "icc" }); assert.equal(icc.clause, "verifier"); assert.equal(icc.trimestre, "");
+  assert.ok(!("encaisse" in versFormulaire(LU)));
+});
+test("lecture : schéma strict, tous les champs requis", () => { assert.equal(SCHEMA.additionalProperties, false); assert.deepEqual(SCHEMA.required, Object.keys(SCHEMA.properties)); });
+
+const depot = (o, h = {}) => new Request("https://capitaletmurs.fr/api/bail", { method: "POST", headers: { origin: "https://capitaletmurs.fr", ...h }, body: JSON.stringify(o) });
+const PDF = { type: "application/pdf", data: Buffer.from("%PDF-1.4 test").toString("base64") };
+test("lecture : dépôts refusés avant tout appel à l'IA", async () => {
+  let appels = 0; const f = async () => { appels++; return new Response("{}"); };
+  await avec(f, async () => {
+    assert.equal((await lireBail(new Request("https://capitaletmurs.fr/api/bail"))).status, 405);
+    assert.equal((await lireBail(depot({ accord: true, fichiers: [PDF] }, { origin: "https://autre.fr" }))).status, 403);
+    assert.equal((await lireBail(depot({ fichiers: [PDF] }))).status, 400);
+    assert.equal((await lireBail(depot({ accord: true, fichiers: [] }))).status, 400);
+    assert.equal((await lireBail(depot({ accord: true, fichiers: [{ type: "text/html", data: PDF.data }] }))).status, 400);
+    assert.equal((await lireBail(depot({ accord: true, fichiers: [{ ...PDF, data: Buffer.from("<html>").toString("base64") }] }))).status, 400);
+  });
+  assert.equal(appels, 0);
+});
+test("lecture : réponse nettoyée, pannes et refus annoncés", async () => {
+  process.env.ANTHROPIC_API_KEY = "test";
+  const reponse = (o, s = 200) => async (u, q) => { envoye = JSON.parse(q.body); return new Response(JSON.stringify(o), { status: s }); };
+  let envoye; const lire = async (f) => JSON.parse(await avec(f, async () => (await lireBail(depot({ accord: true, fichiers: [PDF] }))).text()));
+  const ok = await lire(reponse({ stop_reason: "end_turn", content: [{ type: "thinking" }, { type: "text", text: JSON.stringify(LU) }] }));
+  assert.equal(ok.lecture.loyer_annuel, 24000); assert.equal(envoye.messages[0].content[0].type, "document"); assert.equal(envoye.messages[0].content.at(-1).type, "text");
+  assert.equal((await lire(reponse({ stop_reason: "refusal", content: [] }))).erreur, "illisible");
+  assert.equal((await lire(reponse({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ ...LU, document: "autre" }) }] }))).erreur, "pas_un_bail");
+  assert.equal((await lire(reponse({}, 400))).erreur, "illisible"); assert.equal((await lire(reponse({}, 529))).erreur, "indisponible");
 });

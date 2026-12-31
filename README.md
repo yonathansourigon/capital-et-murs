@@ -23,7 +23,7 @@ rendement, niveau du loyer, droit de préférence du locataire, produit net.
 Le parcours est prérempli et la référence `A123` revient dans l'alerte. Tous les
 paramètres sont facultatifs. Ne jamais y mettre de nom ni d'adresse.
 
-Diagnostic de bail :
+Diagnostic de bail (dépôt du document et lecture par IA, ou saisie) :
 `https://capitaletmurs.fr/diagnostic-bail?ref=A123`
 
 Immeuble entier :
@@ -90,7 +90,7 @@ src/
 │                          Assistant, RendezVous, Legal
 ├── App.jsx               routeur + DossierProvider
 └── main.jsx
-netlify/functions/        assistant (proxy API Claude), lead (Brevo)
+netlify/functions/        assistant (proxy API Claude), bail (lecture d'un bail par IA), lead (Brevo)
 prerender.js              SSG post-build
 ```
 
