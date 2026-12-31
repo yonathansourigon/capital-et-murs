@@ -36,7 +36,7 @@ export default function LeadForm({ type, payload = {}, bilan, bouton, succes, ch
         <Field label="Adresse e-mail"><input type="email" value={f.email} onChange={up("email")} autoComplete="email" /></Field>
         <Field label="Téléphone (facultatif)"><input type="tel" value={f.tel} onChange={up("tel")} autoComplete="tel" /></Field>
       </div> : <Field label="Adresse e-mail"><input type="email" value={f.email} onChange={up("email")} autoComplete="email" /></Field>}
-      {(type === "bilan" || type === "cedant") && <Field label="Référence de notre courrier (facultatif)"><input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Ex. : A001" autoComplete="off" /></Field>}
+      {["bilan", "cedant", "diagnostic_bail"].includes(type) && <Field label="Référence de notre courrier (facultatif)"><input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Ex. : A001" autoComplete="off" /></Field>}
       <div className="trap" aria-hidden="true"><label>Ne pas remplir<input tabIndex={-1} autoComplete="off" value={f.site} onChange={up("site")} /></label></div>
       <button className="btn gold full" disabled={etat === "envoi" || !valide}>{etat === "envoi" ? "Envoi en cours…" : bouton}</button>
       <div role="alert" style={{ marginTop: 12 }}>

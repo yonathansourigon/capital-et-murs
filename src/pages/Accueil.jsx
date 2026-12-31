@@ -8,7 +8,7 @@ import Commercialisons from "../components/Commercialisons";
 
 const QUESTIONS = [
   ["Combien valent vos murs ?", "Une fourchette fondée sur le loyer et le rendement attendu par les acheteurs, avec chaque ajustement affiché."],
-  ["Votre loyer est-il au bon niveau ?", "Trop haut, il fragilise le prix. Trop bas, il cache une réserve de valeur."],
+  ["Votre loyer est-il au bon niveau ?", "Trop haut, il fragilise le prix. Trop bas, il cache une réserve de valeur.", "/diagnostic-bail", "Vérifier mon loyer"],
   ["Votre locataire est-il prioritaire ?", "Dans la plupart des ventes de murs loués, la loi lui réserve l'offre en premier. L'oublier expose à la nullité."],
   ["Que vous restera-t-il ?", "Le montant net après impôt et remboursement du prêt, selon votre mode de détention."],
 ];
@@ -31,7 +31,7 @@ export default function Accueil() {
         <section>
           <h2>Quatre réponses avant de vendre</h2>
           <div className="tiles deux" style={{ marginTop: 18 }}>
-            {QUESTIONS.map(([t, d]) => <div className="card" key={t}><h3>{t}</h3><p className="soft">{d}</p></div>)}
+            {QUESTIONS.map(([t, d, to, lien]) => <div className="card" key={t}><h3>{t}</h3><p className="soft">{d}</p>{to && <p style={{ marginTop: 10 }}><Link to={to}>{lien}</Link></p>}</div>)}
           </div>
         </section>
 

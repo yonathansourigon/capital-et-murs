@@ -60,17 +60,20 @@ textarea{min-height:84px;resize:vertical}input[type=range]{width:100%;accent-col
 .todo{margin:0;padding:0;list-style:none;display:grid;gap:12px}.todo li{border-top:1px solid var(--line);padding-top:12px}.todo li:first-child{border:0;padding-top:0}
 .todo strong{display:block}
 details summary{cursor:pointer;font-weight:600;padding:6px 0;color:var(--blue)}
+.annees{display:grid;gap:12px;margin-top:14px}.annees>div{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:2px 12px;align-items:center;font-size:15px}
+.annees .barre{height:18px;background:var(--line);border-radius:4px;overflow:hidden}.annees i{display:block;height:100%;background:var(--gold)}.annees small{grid-column:2/-1;color:var(--soft);font-size:13px}
 .foot{background:var(--navy);color:#b9c7d4;padding:28px 0;font-size:14px}.foot a{color:#fff}.foot .row{gap:8px 18px;margin-top:12px}
 .consent{position:fixed;inset:auto 12px 12px;max-width:520px;margin:auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;z-index:40;box-shadow:0 8px 30px rgba(13,30,46,.22)}
 .legal h2{margin:28px 0 8px}.legal p,.legal li{max-width:70ch}.legal p+p{margin-top:8px}
 
 @media(min-width:560px){.pair{grid-template-columns:1fr 1fr}}
 @media(min-width:860px){
- .top nav,.top nav.open{display:flex;flex-basis:auto;margin-left:auto;gap:4px;padding:0}.top nav a{border:0;padding:8px 12px}.menu{display:none}
  .cols{grid-template-columns:minmax(0,380px) minmax(0,1fr)}.cols.even{grid-template-columns:1fr 1fr}.cols.wide{grid-template-columns:minmax(0,1fr) minmax(0,360px)}
  .hero{padding:46px 0 50px}
 }
 .nw,.foot a[href^=tel]{white-space:nowrap}
+/* Menu complet dès que ses sept entrées tiennent sur une ligne */
+@media(min-width:1040px){.top nav,.top nav.open{display:flex;flex-basis:auto;margin-left:auto;gap:0;padding:0}.top nav a{border:0;padding:8px;font-size:14.5px;white-space:nowrap}.menu{display:none}}
 @media(min-width:860px){.mobile{display:none}.sticky{position:sticky;top:82px}}
 #avis,#criteres{scroll-margin-top:80px}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}

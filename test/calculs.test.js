@@ -342,3 +342,42 @@ test("ventes réelles : échantillon local, sans appel réseau", () => {
   const r0 = estimate(b), r1 = estimate(b, c);
   assert.ok(r1.wDvf > 0 && Math.abs(r1.central / r0.central - 1) < 0.03);
 });
+
+// ---- Diagnostic de bail ----
+import { ILC, PLAFOND_PME } from "../src/data/ilc";
+import { decaler, echeances, indexer, jour, pointsBail } from "../src/lib/bail";
+const LE = new Date(2026, 11, 31);
+const bail = (p) => indexer({ loyer: 24000, encaisse: 24000, derniere: jour("2020-10-01"), trimestre: "2020-2", pme: true, ...p }, LE);
+
+test("bail : exemple officiel du plafonnement, 500 € deviennent 517,50 €", () => {
+  const r = indexer({ loyer: 500, encaisse: 500, derniere: jour("2021-10-01"), trimestre: "2021-2", pme: true }, new Date(2022, 9, 2));
+  proche(r.loyer, 517.5, 1e-9); assert.ok(r.etapes[1].plafonne);
+});
+test("bail : sans plafond, l'indexation annuelle égale le rapport des indices", () => {
+  proche(bail({ pme: false }).loyer, 24000 * ILC["2026-2"] / ILC["2020-2"], 1e-6);
+  const r = bail(); proche(r.loyer, 27446, 1); assert.equal(r.etapes.filter((e) => e.plafonne).length, 2); assert.equal(r.incomplet, false);
+});
+test("bail : rappel borné à cinq ans, nul si le loyer est à jour ou supérieur", () => {
+  const r = bail(); assert.ok(r.rappel > 0 && r.rappel < 5 * r.ecart);
+  assert.equal(bail({ encaisse: 40000 }).rappel, 0);
+  assert.equal(indexer({ loyer: 24000, encaisse: 24000, derniere: jour("2026-10-01"), trimestre: "2026-2", pme: true }, LE).rappel, 0);
+});
+test("bail : indice manquant signalé, sans inventer la suite", () => {
+  const r = bail({ derniere: jour("2024-12-15"), trimestre: "2024-4" }); assert.equal(r.incomplet, true); assert.equal(r.etapes.length, 2);
+});
+test("bail : dates et échéances", () => {
+  assert.equal(jour(""), null); assert.equal(decaler(new Date(2027, 7, 31), 0, -6).getDate(), 28);
+  const e = echeances(jour("2020-10-01"), LE); assert.equal(e.prolonge, false); assert.equal(+e.dates[0][1], +new Date(2029, 9, 1)); assert.equal(+e.dates[1][1], +new Date(2029, 3, 1));
+  assert.equal(echeances(jour("2024-03-01"), LE).dates[0][0], "Prochaine échéance triennale"); assert.equal(echeances(jour("2012-03-01"), LE).prolonge, true);
+  for (const clause of ["oui", "non", "verifier"]) assert.ok(pointsBail({ clause, loyer: 24000 }, bail(), true).length >= 3);
+});
+test("ILC : série continue, plafond de huit trimestres", () => {
+  const k = Object.keys(ILC); k.forEach((x, i) => { if (i) { const [a, t] = k[i - 1].split("-").map(Number); assert.equal(x, t === 4 ? `${a + 1}-1` : `${a}-${t + 1}`); } assert.ok(ILC[x] > 100 && ILC[x] < 200); });
+  assert.equal(PLAFOND_PME.trimestres.length, 8);
+});
+test("diagnostic de bail : la demande arrive avec son objet et sa référence", async () => {
+  const appels = [];
+  const r = await avec(async (u, o) => { appels.push([u, JSON.parse(o.body)]); return new Response("{}", { status: 201 }); },
+    () => lead(post({ type: "diagnostic_bail", email: "c@d.fr", nom: "Ana", ref: "B7", payload: { LOYER: 24000 } })));
+  const m = appels.find(([u]) => u.includes("smtp"))[1]; assert.equal(r.statusCode, 200); assert.ok(m.subject.startsWith("Diagnostic de bail") && m.htmlContent.includes("B7"));
+});

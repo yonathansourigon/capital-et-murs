@@ -13,6 +13,7 @@ import Simulateur from "./pages/Simulateur";
 import Assistant from "./pages/Assistant";
 import Immeuble from "./pages/Immeuble";
 import LocalVide from "./pages/LocalVide";
+import DiagnosticBail from "./pages/DiagnosticBail";
 import Ventes from "./pages/Ventes";
 import Prix from "./pages/Prix";
 import RendezVous from "./pages/RendezVous";
@@ -37,6 +38,7 @@ export default function App() {
             <Route path="/simulateur" element={<Simulateur />} />
             <Route path="/immeuble" element={<Immeuble />} />
             <Route path="/local-vide" element={<LocalVide />} />
+            <Route path="/diagnostic-bail" element={<DiagnosticBail />} />
             <Route path="/ventes" element={<Ventes />} />
             <Route path="/prix-murs-commerciaux-rennes" element={<Prix />} />
             <Route path="/assistant" element={<Assistant />} />
