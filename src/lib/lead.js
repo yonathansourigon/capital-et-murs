@@ -7,7 +7,7 @@
 
 import { pushEvent } from "./tracking";
 
-const EVENT = { investisseur: "lead_email_soumis", cedant: "lead_email_soumis", bilan: "lead_email_soumis", envoi_bilan: "bilan_envoye", rdv: "rdv_pris" };
+const EVENT = { investisseur: "lead_email_soumis", cedant: "lead_email_soumis", bilan: "lead_email_soumis", diagnostic_bail: "lead_email_soumis", envoi_bilan: "bilan_envoye", rdv: "rdv_pris" };
 const REF = "cm_ref";
 
 /* Référence de courrier : /estimer?ref=A123 → rattache la demande au courrier */

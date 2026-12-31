@@ -23,6 +23,9 @@ rendement, niveau du loyer, droit de préférence du locataire, produit net.
 Le parcours est prérempli et la référence `A123` revient dans l'alerte. Tous les
 paramètres sont facultatifs. Ne jamais y mettre de nom ni d'adresse.
 
+Diagnostic de bail :
+`https://capitaletmurs.fr/diagnostic-bail?ref=A123`
+
 Immeuble entier :
 `https://capitaletmurs.fr/immeuble?ref=A123&secteur=centre&logements=4&loyerlogements=24000&locaux=2&loyerlocaux=25000&surface=325`
 
@@ -35,6 +38,9 @@ L'outil affiche les écarts et suggère les taux et l'effet de surface à régle
 est calé sur 36 loyers affichés à Rennes en décembre 2026. Actualiser aussi `src/data/marche.js` chaque trimestre, et surtout `src/data/credit.js` : le taux
 de crédit fixe le rendement plancher acte en mains (crédit + 2,5 points pour un actif ordinaire, jusqu'à + 2 points pour les meilleurs)
 et fait évoluer toutes les estimations (`SENSIBILITE_CREDIT` dans `src/lib/config.js`).
+
+Chaque trimestre aussi : ajouter le nouvel indice des loyers commerciaux dans
+`src/data/ilc.js`, utilisé par le diagnostic de bail.
 
 Après modification de `worker/dvf-commercial-worker.js`, redéployer le Worker
 Cloudflare `capitaletmurs-dvf`.
@@ -80,7 +86,7 @@ src/
 │                          seo, lead, tracking
 ├── store/dossier.jsx     dossier partagé (la valeur circule sans ressaisie)
 ├── pages/                Accueil, Estimer, Bilan, Arbitrage, Fiscalite, Deposer,
-│                          Investisseurs (Acheter), Immeuble, LocalVide, Ventes, Simulateur,
+│                          Investisseurs (Acheter), Immeuble, LocalVide, DiagnosticBail, Ventes, Simulateur,
 │                          Assistant, RendezVous, Legal
 ├── App.jsx               routeur + DossierProvider
 └── main.jsx

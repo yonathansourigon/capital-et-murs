@@ -14,7 +14,7 @@
    ========================================================================== */
 import { ASSETS, COMMUNES, SECTEURS } from "../../src/lib/referentiel.js";
 
-const TYPES = { cedant: "Propriétaire vendeur", bilan: "Bilan de vente", envoi_bilan: "Bilan envoyé par e-mail", investisseur: "Acheteur", rdv: "Rendez-vous" };
+const TYPES = { cedant: "Propriétaire vendeur", bilan: "Bilan de vente", diagnostic_bail: "Diagnostic de bail", envoi_bilan: "Bilan envoyé par e-mail", investisseur: "Acheteur", rdv: "Rendez-vous" };
 const rep = (statusCode, body) => ({ statusCode, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 const txt = (v, n = 300) => String(v ?? "").replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, n);
 const html = (v) => txt(v, 2000).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
