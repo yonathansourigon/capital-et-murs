@@ -32,7 +32,8 @@ export function droitPreference(bien) {
   if (bien.cession === "plusieurs") return r("verifier", "Locataire en principe non prioritaire", "La cession unique de plusieurs locaux est exclue du dispositif. La composition exacte de l'ensemble vendu doit être vérifiée.");
   if (bien.bail === "derogatoire" || bien.bail === "sans_bail") return r("verifier", "À vérifier sur pièces", "Le dispositif vise les baux commerciaux. Un bail dérogatoire ou une convention précaire en est exclu, sauf s'il s'est transformé en bail commercial avec le temps.");
   if (bien.asset === "entrepot") return r("verifier", "Locataire en principe non prioritaire", "Les entrepôts et locaux à usage industriel sont exclus. C'est la destination prévue au bail qui compte, non l'activité exercée.");
-  if (bien.asset === "bureaux" || bien.asset === "activite") return r("verifier", "Situation à vérifier", "Pour ce type de bien, l'application du dispositif dépend de la destination prévue au bail. La prudence conseille de notifier le locataire.", PROCEDURE);
+  if (bien.asset === "bureaux") return r("verifier", "Locataire en principe non prioritaire", "Depuis la loi du 26 mai 2026, les locaux à usage exclusif de bureau sont expressément exclus du dispositif. Si le bail prévoit aussi un commerce ou un atelier, faites vérifier la situation par le notaire avant de vendre.");
+  if (bien.asset === "activite") return r("verifier", "Situation à vérifier", "Pour ce type de bien, l'application du dispositif dépend de la destination prévue au bail. La prudence conseille de notifier le locataire.", PROCEDURE);
   return r("oui", "Votre locataire est prioritaire", "Avant toute vente à un tiers, l'offre doit lui être notifiée. À défaut, la vente encourt la nullité. Il ne peut pas négocier le prix : il accepte ou renonce.", PROCEDURE);
 }
 

@@ -17,6 +17,7 @@ import DiagnosticBail from "./pages/DiagnosticBail";
 import Ventes from "./pages/Ventes";
 import Prix from "./pages/Prix";
 import RendezVous from "./pages/RendezVous";
+import Actualites, { Actualite } from "./pages/Actualites";
 import { Confidentialite, Honoraires, MentionsLegales } from "./pages/Legal";
 
 const Router = import.meta.env?.VITE_PREVIEW === "1" ? MemoryRouter : BrowserRouter;
@@ -44,6 +45,8 @@ export default function App() {
             <Route path="/prix-murs-commerciaux-rennes" element={<Prix />} />
             <Route path="/assistant" element={<Assistant />} />
             <Route path="/rendez-vous" element={<RendezVous />} />
+            <Route path="/actualites" element={<Actualites />} />
+            <Route path="/actualites/:slug" element={<Actualite />} />
             <Route path="/honoraires" element={<Honoraires />} />
             <Route path="/mentions-legales" element={<MentionsLegales />} />
             <Route path="/confidentialite" element={<Confidentialite />} />

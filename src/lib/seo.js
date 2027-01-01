@@ -15,15 +15,16 @@ function balise(sel, tag, attrs) {
   Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
 }
 
-export function usePageMeta(title, description, { path = "/", noindex = false } = {}) {
+export function usePageMeta(title, description, { path = "/", noindex = false, type = "website", suffixe = SUFFIX } = {}) {
   useEffect(() => {
     const url = IDENTITE.site + path;
-    document.title = title + SUFFIX;
+    document.title = title + suffixe;
     balise('meta[name="description"]', "meta", { name: "description", content: description });
     balise('link[rel="canonical"]', "link", { rel: "canonical", href: url });
-    balise('meta[property="og:title"]', "meta", { property: "og:title", content: title + SUFFIX });
+    balise('meta[property="og:title"]', "meta", { property: "og:title", content: title + suffixe });
     balise('meta[property="og:description"]', "meta", { property: "og:description", content: description });
     balise('meta[property="og:url"]', "meta", { property: "og:url", content: url });
+    balise('meta[property="og:type"]', "meta", { property: "og:type", content: type });
     balise('meta[name="robots"]', "meta", { name: "robots", content: noindex ? "noindex" : "index,follow" });
-  }, [title, description, path, noindex]);
+  }, [title, description, path, noindex, type, suffixe]);
 }

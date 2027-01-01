@@ -5,7 +5,9 @@
 
 export const IDENTITE = {
   marque: "Capital & murs",
-  site: "https://capitaletmurs.fr",
+  /* Adresse publique du site : canoniques, plan du site et données structurées en dépendent.
+     À remplacer par "https://capitaletmurs.fr" une fois le domaine réservé et relié à Netlify. */
+  site: "https://capital-etmurs.netlify.app",
   societe: "NOSIDEO",
   enseigne: "Rive Droite",
   forme: "SARL",
