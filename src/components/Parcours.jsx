@@ -12,7 +12,7 @@ export const ETAPES = [
   { cle: "valeur", court: "Valeur", to: "/estimer", titre: "Combien valent vos murs ?", texte: "Une fourchette fondée sur votre loyer et sur le rendement qu'attendent les acheteurs, avec chaque ajustement expliqué.", action: "Estimer mes murs", duree: "2 minutes" },
   { cle: "bail", court: "Bail", to: "/diagnostic-bail", titre: "Votre bail est-il à jour ?", texte: "Un loyer jamais indexé réduit le prix. Déposez le bail : le loyer dû, les échéances et les clauses fragiles sont relevés.", action: "Vérifier mon bail", duree: "3 minutes, bail en main" },
   { cle: "decision", court: "Décision", to: "/conserver-ou-vendre", titre: `Conserver ou vendre en ${ANNEE_DECISION} ?`, texte: "Les deux scénarios comparés en euros, après impôt sur la vente et remboursement du prêt. Parfois, la bonne réponse est de garder.", action: "Comparer les deux", duree: "2 minutes" },
-  { cle: "acheteurs", court: "Acheteurs", to: "/deposer", titre: "À qui les vendre ?", texte: `Votre dossier est présenté à notre clientèle de ${INVESTISSEURS} investisseurs, avant toute annonce publique.`, action: "Présenter mes murs", duree: "Réponse d'un conseiller" },
+  { cle: "acheteurs", court: "Acheteurs", to: "/deposer", titre: "À qui les vendre ?", texte: `Votre dossier est présenté à notre clientèle d'investisseurs (${INVESTISSEURS}), avant toute annonce publique.`, action: "Présenter mes murs", duree: "Réponse d'un conseiller" },
 ];
 
 export function useAvancement() {

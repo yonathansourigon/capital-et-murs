@@ -26,7 +26,7 @@ export default function Accueil() {
           <div>
             <h1>Vos murs commerciaux : les conserver ou les vendre en {ANNEE_DECISION} ?</h1>
             <p className="chapo">Décidez sur des chiffres. Leur valeur, l'état du bail et ce qu'il vous restera, à Rennes et dans sa métropole.</p>
-            <p className="preuve">Une agence rennaise, vingt ans de marché, 800 transactions et une clientèle de {INVESTISSEURS} investisseurs.</p>
+            <p className="preuve">Une agence rennaise, vingt ans de marché, 800 transactions et une clientèle d'investisseurs : {INVESTISSEURS}.</p>
           </div>
           <PremiereValeur />
         </div>

@@ -23,7 +23,7 @@ export default function Deposer() {
     <>
       <Hero titre="Présenter vos murs à nos investisseurs"><p>{e ? `Repris de votre bilan : valeur retenue ${fmtE(arrondiBas(e.central))}.` : <>Vous ne connaissez pas la valeur ? <Link to="/estimer">Établissez d'abord votre bilan.</Link></>}</p></Hero>
       <Parcours etape="acheteurs" />
-      <div className="wrap"><ol className="methode"><li><strong>Nous lisons le bail</strong><span>Un conseiller vérifie le dossier et fixe le prix avec vous.</span></li><li><strong>Vous choisissez les destinataires</strong><span>Parmi nos {INVESTISSEURS} investisseurs, ceux dont la recherche correspond. Sans annonce publique.</span></li><li><strong>Vous recevez les offres</strong><span>Nous contrôlons leur financement et la priorité éventuelle du locataire.</span></li></ol></div>
+      <div className="wrap"><ol className="methode"><li><strong>Nous lisons le bail</strong><span>Un conseiller vérifie le dossier et fixe le prix avec vous.</span></li><li><strong>Vous choisissez les destinataires</strong><span>Parmi notre clientèle d'investisseurs ({INVESTISSEURS}), ceux dont la recherche correspond. Sans annonce publique.</span></li><li><strong>Vous recevez les offres</strong><span>Nous contrôlons leur financement et la priorité éventuelle du locataire.</span></li></ol></div>
       <div className="wrap body cols even">
         <div className="card">
           <LeadForm type="cedant" bouton="Transmettre à un conseiller" succes="Un conseiller étudie votre dossier et vous rappelle."

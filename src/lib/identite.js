@@ -38,8 +38,8 @@ export const HONORAIRES = {
   ],
 };
 
-/* Clientèle d'investisseurs, chiffre donné par l'agence le 31/12/2026. Il est affiché
-   sur le site : à tenir à jour, et à pouvoir justifier (fichier clients, inscrits). */
-export const INVESTISSEURS = 500;
+/* Composition de la clientèle d'investisseurs, telle que l'agence la décrit.
+   Aucun effectif affiché : un chiffre public doit pouvoir être justifié. */
+export const INVESTISSEURS = "investisseurs privés, family offices, grands comptes";
 /* Année mise en avant dans le parcours « conserver ou vendre » */
 export const ANNEE_DECISION = 2027;
