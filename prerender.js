@@ -14,13 +14,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer";
 import { ACTUALITES } from "./src/data/actualites/index.js";
+import { CHEMIN, EDITIONS, cheminEdition } from "./src/data/barometre/index.js";
 import { IDENTITE } from "./src/lib/identite.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(__dirname, "dist");
 const PORT = 4317;
 
-const ROUTES = ["/", "/estimer", "/immeuble", "/local-vide", "/diagnostic-bail", "/conserver-ou-vendre", "/ventes", "/prix-murs-commerciaux-rennes", "/investisseurs", "/simulateur", "/deposer", "/assistant", "/rendez-vous", "/honoraires", "/mentions-legales", "/confidentialite", "/actualites", ...ACTUALITES.map((a) => "/actualites/" + a.slug)];
+const ROUTES = ["/", "/estimer", "/immeuble", "/local-vide", "/diagnostic-bail", "/conserver-ou-vendre", "/ventes", "/prix-murs-commerciaux-rennes", "/investisseurs", "/simulateur", "/deposer", "/assistant", "/rendez-vous", "/honoraires", "/mentions-legales", "/confidentialite", ...EDITIONS.map(cheminEdition), "/actualites", ...ACTUALITES.map((a) => "/actualites/" + a.slug)];
 
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".ico": "image/x-icon" };
 
@@ -67,7 +68,7 @@ function serve() {
     const html = fs.readFileSync(path.join(DIST, route, "index.html"), "utf8");
     const lire = (re) => (re.exec(html)?.[1] || "").replaceAll("&amp;", "&").replaceAll("&nbsp;", " ");
     const article = ACTUALITES.find((a) => "/actualites/" + a.slug === route);
-    return { url: IDENTITE.site + route, article, date: article ? article.miseAJour || article.date : route === "/actualites" ? ACTUALITES[0].date : null, noindex: /name="robots" content="noindex/.test(html), titre: lire(/<title>([^<]*)/), description: lire(/<meta name="description" content="([^"]*)/) };
+    return { url: IDENTITE.site + route, article, date: article ? article.miseAJour || article.date : route === "/actualites" ? ACTUALITES[0].date : route.startsWith(CHEMIN) ? EDITIONS.find((e) => cheminEdition(e) === route).date : null, noindex: /name="robots" content="noindex/.test(html), titre: lire(/<title>([^<]*)/), description: lire(/<meta name="description" content="([^"]*)/) };
   }).filter((p) => !p.noindex);
   fs.writeFileSync(path.join(DIST, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${p.url}</loc>${p.date ? `<lastmod>${p.date}</lastmod>` : ""}</url>`).join("\n")}\n</urlset>\n`);
   fs.writeFileSync(path.join(DIST, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${IDENTITE.site}/sitemap.xml\n`);

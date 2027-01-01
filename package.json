@@ -10,11 +10,13 @@
     "build:ssg": "vite build && node prerender.js",
     "preview": "vite preview",
     "test": "esbuild test/calculs.test.js --bundle --platform=node --format=esm --outfile=.test/calculs.test.mjs --log-level=error && node --test .test/calculs.test.mjs",
+    "barometre": "esbuild outils/barometre.js --bundle --platform=node --format=esm --outfile=.test/barometre.mjs --log-level=error && node .test/barometre.mjs",
     "calage": "esbuild outils/calage.js --bundle --platform=node --format=esm --outfile=.test/calage.mjs --log-level=error && node .test/calage.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.2",
     "@fontsource-variable/lora": "^6.0.2",
+    "@netlify/blobs": "^10.5.0",
     "pdfjs-dist": "^4.10.38",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

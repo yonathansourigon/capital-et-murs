@@ -38,7 +38,7 @@ export default function Actualites() {
     <>
       <Json data={{ "@context": "https://schema.org", "@graph": [{ "@type": "CollectionPage", name: "Actualités", url: url("/actualites"), inLanguage: "fr", publisher: EDITEUR, hasPart: ACTUALITES.map((a) => ({ "@type": "Article", headline: a.titre, url: url(chemin(a)), datePublished: a.date })) }, fil(["Accueil", "/"], ["Actualités", "/actualites"])] }} />
       <Hero titre="Actualités des murs commerciaux"><p>Indices, taux, lois et décisions de justice : ce qui change pour les propriétaires et les investisseurs, avec les sources.</p></Hero>
-      <div className="wrap body"><ListeActualites articles={ACTUALITES} /></div>
+      <div className="wrap body"><p style={{ marginBottom: 24 }}><Link to="/barometre-murs-commerciaux-rennes">Lire le baromètre trimestriel des murs commerciaux à Rennes</Link></p><ListeActualites articles={ACTUALITES} /></div>
     </>
   );
 }

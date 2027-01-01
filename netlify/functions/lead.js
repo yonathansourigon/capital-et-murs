@@ -13,11 +13,10 @@
    pour que la fonction ne puisse pas servir à envoyer un texte quelconque.
    ========================================================================== */
 import { ASSETS, COMMUNES, SECTEURS } from "../../src/lib/referentiel.js";
+import { SITE, brevo, html, txt } from "../outils/courriel.js";
 
 const TYPES = { cedant: "Propriétaire vendeur", bilan: "Bilan de vente", diagnostic_bail: "Diagnostic de bail", envoi_bilan: "Bilan envoyé par e-mail", investisseur: "Acheteur", rdv: "Rendez-vous" };
 const rep = (statusCode, body) => ({ statusCode, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-const txt = (v, n = 300) => String(v ?? "").replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, n);
-const html = (v) => txt(v, 2000).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 /* Brevo rejette tout le contact si le numéro n'est pas au format international */
 export function telE164(v) {
@@ -29,7 +28,6 @@ export function telE164(v) {
 }
 
 /* ---- Bilan envoyé au visiteur ---- */
-const SITE = (process.env.URL || "https://capital-etmurs.netlify.app").replace(/\/$/, "");
 const nb = (v, max = 1e9, min = 0) => { const x = +v; return v !== null && v !== "" && Number.isFinite(x) && x >= min && x <= max ? x : null; };
 const eur = (n) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(Math.round(n / 1000) * 1000) + " €";
 const eurExact = (n) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(Math.round(n)) + " €";
@@ -70,11 +68,6 @@ export function bilanEmail(b, nom = "") {
 }
 const RECENTS = new Map(); // un envoi par adresse et par quart d'heure (par instance)
 
-const brevo = (chemin, corps) => fetch("https://api.brevo.com/v3" + chemin, {
-  method: "POST",
-  headers: { "Content-Type": "application/json", accept: "application/json", "api-key": process.env.BREVO_API_KEY || "" },
-  body: JSON.stringify(corps),
-});
 
 export const handler = async (event) => {
   if (event.httpMethod !== "POST") return rep(405, { error: "méthode" });

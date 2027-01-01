@@ -45,7 +45,7 @@ export default function Prix() {
             <li><strong>Loué, le prix suit d'abord le loyer</strong><span className="soft">Rendement d'environ {fmtPct(murs.taux.centre, 1)} au centre, {fmtPct(murs.taux.secondaire, 1)} en première couronne et {fmtPct(murs.taux.peripherie, 1)} en périphérie, avant frais, pour des murs de commerce ordinaires.</span></li>
             <li><strong>Le crédit pèse sur les prix</strong><span className="soft">Les ventes de référence ont été signées avec un crédit moyen de {fmtPct(SENSIBILITE_CREDIT.creditCalage, 1)} ; il est de {fmtPct(PRIME_FINANCEMENT.credit, 1)} sur 15 ans aujourd'hui.</span></li>
           </ul>
-          <div className="row" style={{ marginTop: 18 }}><Bouton to="/estimer" kind="gold">Estimer mes murs</Bouton><Bouton to="/immeuble" kind="line">Estimer un immeuble</Bouton></div>
+          <div className="row" style={{ marginTop: 18 }}><Bouton to="/estimer" kind="gold">Estimer mes murs</Bouton><Bouton to="/barometre-murs-commerciaux-rennes" kind="line">Baromètre du trimestre</Bouton></div>
         </section>
 
         {Object.entries(VENTES_LOCAUX).map(([k, z]) => <section key={k}>
