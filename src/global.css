@@ -205,3 +205,22 @@ aside.card{border-top:3px solid var(--gold)}
 .stack>details.detail+details.detail{margin-top:-18px}
 .stack{gap:28px}.stack>details.detail+details.detail{margin-top:-28px}
 @media(min-width:860px){.card:has(form),.card:has(.field),fieldset.card,.card:has(.depot){padding:30px}.cols{gap:44px}.stack>details.detail{padding-inline:0}}
+
+/* Actualités */
+.journal{list-style:none;margin:0;padding:0;border-top:1px solid var(--navy)}
+.journal li{display:grid;gap:8px;padding:24px 0;border-bottom:1px solid var(--line)}
+.journal h2,.journal h3{font-size:clamp(20px,2.3vw,26px);line-height:1.28;max-width:32ch}.journal h3{font-size:20px}
+.journal a{color:inherit;text-decoration:none}.journal a:hover{text-decoration:underline;text-decoration-thickness:1px}
+.journal div p{color:var(--soft);margin-top:8px;max-width:64ch}
+.journal-d{display:flex;gap:14px;font-size:14.5px;color:var(--soft)}.journal-d span,.ariane span{color:var(--gold-deep);font-weight:600}
+@media(min-width:860px){.journal li{grid-template-columns:190px minmax(0,1fr);gap:44px;padding:32px 0}.journal-d{flex-direction:column;gap:4px}}
+.article{padding-top:32px;padding-bottom:24px}.article>*{max-width:720px}.article>h1{font-size:clamp(29px,4.2vw,46px);line-height:1.16;max-width:24ch}
+.ariane{display:flex;gap:14px;font-size:14.5px;margin-bottom:18px}.signature{color:var(--soft);font-size:14.5px;margin:18px 0 30px}
+.article section{margin-bottom:40px}.article section p,.article section li{font-size:17px;line-height:1.65}.article section p{margin-top:14px}
+.article h2{font-size:clamp(23px,2.6vw,29px);line-height:1.25}.article h3{margin-top:24px}.article h3+p{margin-top:6px!important}
+.article ul{margin:14px 0 0;padding-left:20px;display:grid;gap:8px}.article .scroll{margin-top:18px}
+.article .essentiel{border-top:3px solid var(--gold);background:var(--paper);padding:22px 20px}.essentiel h2{font-size:21px}
+.article table.texte td,.article table.texte th{text-align:left;vertical-align:top}.article td{font-variant-numeric:tabular-nums}
+.article .sources{margin-top:44px;border-top:1px solid var(--line);padding-top:22px}.article .sources h2{font-size:20px}.article .sources li,.article .sources p{font-size:14.5px;color:var(--soft)}
+.suite-lecture{padding-top:32px;padding-bottom:80px}.suite-lecture>h2{margin-bottom:22px}
+@media(min-width:860px){.article{padding-top:60px}.article .essentiel{padding:28px 30px}}

@@ -1,3 +1,5 @@
+import { ACTUALITES, RUBRIQUES } from "../src/data/actualites";
+import { INDICES as INDICES_ACTU } from "../src/data/indices";
 import fs from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -468,4 +470,34 @@ test("décision : local vide et société à l'IS restent calculables", () => {
   const v = bien({ occupe: false, loyerHTHC: "" }); assert.ok(Number.isFinite(comparer(v, estimate(v), SIT).ecart));
   const r = comparer(bien(), estimate(bien()), { ...SIT, regime: "is", amort: 60000 }); assert.ok(r.impotHorizon > r.impotAujourdhui);
   assert.ok(reperes(bien({ bailFerme: 1 }), SIT, null).length >= 2);
+});
+
+/* --- Actualités : un article incomplet ou mal chiffré bloque la mise en ligne --- */
+const PAGES = ["/", "/estimer", "/immeuble", "/local-vide", "/diagnostic-bail", "/conserver-ou-vendre", "/ventes", "/prix-murs-commerciaux-rennes", "/investisseurs", "/simulateur", "/deposer", "/assistant", "/rendez-vous", "/honoraires", "/actualites", ...ACTUALITES.map((a) => "/actualites/" + a.slug)];
+test("actualités : adresses uniques, ordre par date", () => {
+  assert.equal(new Set(ACTUALITES.map((a) => a.slug)).size, ACTUALITES.length);
+  assert.equal(new Set(ACTUALITES.map((a) => a.titreSeo)).size, ACTUALITES.length);
+  ACTUALITES.slice(1).forEach((a, i) => assert.ok(ACTUALITES[i].date >= a.date));
+});
+for (const a of ACTUALITES) test(`actualité « ${a.slug} » : complète et reliée`, () => {
+  assert.match(a.slug, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+  for (const d of [a.date, a.miseAJour].filter(Boolean)) { assert.match(d, /^\d{4}-\d{2}-\d{2}$/); assert.ok(new Date(d) <= new Date(), "date future"); }
+  assert.ok(RUBRIQUES.includes(a.rubrique));
+  assert.ok(a.titreSeo.length <= 60, `titreSeo : ${a.titreSeo.length}`);
+  assert.ok(a.description.length >= 90 && a.description.length <= 160, `description : ${a.description.length}`);
+  assert.equal(a.essentiel.length, 3);
+  assert.ok(a.corps.length >= 3 && a.faq.length >= 2);
+  assert.ok(a.sources.length >= 2 && a.sources.every(([t, u]) => t && u.startsWith("https://")));
+  if (a.rubrique !== "Marché") assert.ok(a.sources.some(([, u]) => /(legifrance\.gouv|service-public\.gouv|economie\.gouv|impots\.gouv|insee|banque-france|courdecassation|conseil-etat|rennes|metropole\.rennes)\.fr|ecb\.europa\.eu/.test(u)), "aucune source officielle");
+  a.corps.forEach((s) => s.tableau?.lignes.forEach((l) => assert.equal(l.length, s.tableau.tetes.length, s.h2)));
+  const liens = [a.action.to, ...[...JSON.stringify(a.corps).matchAll(/\]\((\/[^)]*)\)/g)].map((m) => m[1])];
+  assert.ok(liens.length >= 2, "aucun lien interne dans le texte");
+  liens.forEach((l) => assert.ok(PAGES.includes(l), "lien cassé : " + l));
+});
+test("actualités : calculs publiés le 1er janvier 2027", () => {
+  const { ilc, ilat } = { ilc: INDICES_ACTU.ilc.serie, ilat: INDICES_ACTU.ilat.serie }, r = Math.round;
+  assert.deepEqual([r(24000 * ilc["2026-3"] / ilc["2025-3"]), r(24000 * ilat["2026-3"] / ilat["2025-3"])], [24247, 24306]);
+  assert.deepEqual([r(24000 * ilc["2026-3"] / ilc["2023-3"]), r(24000 * ilat["2026-3"] / ilat["2023-3"])], [24869, 25211]);
+  const m = (t) => 200000 * t / 12 / (1 - (1 + t / 12) ** -180);
+  assert.deepEqual([r(m(0.0445)), r(m(0.0457))], [1525, 1537]);
 });

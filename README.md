@@ -13,7 +13,7 @@ rendement, niveau du loyer, droit de préférence du locataire, produit net.
 3. **Brevo → attributs de contact** : créer `TYPE_LEAD`, `SOURCE`, `REF_COURRIER`,
    `ADRESSE`, `ACTIF`, `COMMUNE`, `SURFACE`, `LOYER`, `VALEUR` pour les retrouver
    dans la fiche. L'e-mail d'alerte contient tout, même sans ces attributs.
-4. **Domaine** : vérifier la configuration DNS de capitaletmurs.fr chez Gandi.
+4. **Domaine** : capitaletmurs.fr reste à réserver, puis à relier à Netlify. Remplacer ensuite `site` dans `src/lib/identite.js`. Ne pas diffuser les adresses en capitaletmurs.fr ci-dessous avant.
 5. Envoyer une demande réelle depuis chaque formulaire et vérifier la réception.
 
 ## Liens à placer dans les courriers
