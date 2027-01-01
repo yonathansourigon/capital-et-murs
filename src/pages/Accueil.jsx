@@ -8,6 +8,7 @@ import { arrondi, fmtE, fmtNum, fmtPct } from "../lib/format";
 import { usePageMeta } from "../lib/seo";
 import { Bouton, Lignes } from "../components/ui";
 import Commercialisons from "../components/Commercialisons";
+import { CHEMIN, DERNIERE } from "../data/barometre";
 import Facade from "../components/Facade";
 import { ETAPES, useAvancement } from "../components/Parcours";
 import PremiereValeur from "../components/PremiereValeur";
@@ -68,6 +69,11 @@ export default function Accueil() {
             {VENTES.slice(0, 5).map((v, i) => <li key={i}><div><strong>{v.titre}</strong><span>{v.lieu}</span></div><span>{fmtNum(v.surface)} m², {v.etat}</span><b className="num">{v.prix ? fmtE(v.prix) : ""}</b></li>)}
           </ul>
         </section>}
+
+        <section className="marge">
+          <div><h2>Le baromètre de Rennes</h2><p className="intro">Prix, rendements, crédit et indices. Nouvelle édition chaque trimestre.</p></div>
+          <div className="baro-tete" style={{ marginTop: 0 }}><p>10&nbsp;000&nbsp;€ de loyer annuel valent, au centre&nbsp;:</p><strong className="num">{fmtE(DERNIERE.chiffres.secteurs.centre.valeur)}</strong><p><Link to={CHEMIN}>Lire le baromètre du {DERNIERE.libelle}</Link></p></div>
+        </section>
 
         <Commercialisons />
 

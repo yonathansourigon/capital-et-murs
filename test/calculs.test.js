@@ -1,3 +1,7 @@
+import { EDITIONS } from "../src/data/barometre";
+import { nettoyerBien, valeurDuJour } from "../src/lib/suivi";
+import { arreter, confirmer, donneesAJour, inscrire, messageTrimestre, passage, periodeEnvoi } from "../netlify/outils/suivi";
+import { traiter } from "../netlify/functions/suivi";
 import { ACTUALITES, RUBRIQUES } from "../src/data/actualites";
 import { INDICES as INDICES_ACTU } from "../src/data/indices";
 import fs from "node:fs";
@@ -473,7 +477,7 @@ test("décision : local vide et société à l'IS restent calculables", () => {
 });
 
 /* --- Actualités : un article incomplet ou mal chiffré bloque la mise en ligne --- */
-const PAGES = ["/", "/estimer", "/immeuble", "/local-vide", "/diagnostic-bail", "/conserver-ou-vendre", "/ventes", "/prix-murs-commerciaux-rennes", "/investisseurs", "/simulateur", "/deposer", "/assistant", "/rendez-vous", "/honoraires", "/actualites", ...ACTUALITES.map((a) => "/actualites/" + a.slug)];
+const PAGES = ["/", "/estimer", "/immeuble", "/local-vide", "/diagnostic-bail", "/conserver-ou-vendre", "/ventes", "/prix-murs-commerciaux-rennes", "/investisseurs", "/simulateur", "/deposer", "/assistant", "/rendez-vous", "/honoraires", "/barometre-murs-commerciaux-rennes", "/actualites", ...ACTUALITES.map((a) => "/actualites/" + a.slug)];
 test("actualités : adresses uniques, ordre par date", () => {
   assert.equal(new Set(ACTUALITES.map((a) => a.slug)).size, ACTUALITES.length);
   assert.equal(new Set(ACTUALITES.map((a) => a.titreSeo)).size, ACTUALITES.length);
@@ -500,4 +504,63 @@ test("actualités : calculs publiés le 1er janvier 2027", () => {
   assert.deepEqual([r(24000 * ilc["2026-3"] / ilc["2023-3"]), r(24000 * ilat["2026-3"] / ilat["2023-3"])], [24869, 25211]);
   const m = (t) => 200000 * t / 12 / (1 - (1 + t / 12) ** -180);
   assert.deepEqual([r(m(0.0445)), r(m(0.0457))], [1525, 1537]);
+});
+
+/* --- Baromètre et suivi trimestriel --- */
+test("baromètre : édition complète et cohérente avec le moteur", () => {
+  const e = EDITIONS[0], c = e.chiffres, s = c.secteurs;
+  assert.match(e.edition, /^\d{4}-T[1-4]$/); assert.ok(new Date(e.date) <= new Date()); assert.ok(e.lecture.length >= 2);
+  assert.deepEqual(EDITIONS.map((x) => x.edition), EDITIONS.map((x) => x.edition).sort().reverse());
+  assert.ok(s.centre.valeur > s.secondaire.valeur && s.secondaire.valeur > s.peripherie.valeur);
+  for (const x of Object.values(s)) { proche(10000 / x.valeur, x.rendement, 0.0001); assert.ok(x.acte >= c.credit.jour + 0.02); }
+  assert.ok(c.serie.every(([t], i) => t < e.edition && (!i || t > c.serie[i - 1][0])));
+  for (const z of Object.values(c.ventes)) for (const [n, q1, m, q3] of Object.values(z)) assert.ok(n >= 15 && q1 <= m && m <= q3);
+});
+const magasin = () => { const m = new Map(); return { m, get: async (k) => (m.has(k) ? JSON.parse(m.get(k)) : null), setJSON: async (k, v) => { m.set(k, JSON.stringify(v)); }, delete: async (k) => { m.delete(k); }, list: async ({ prefix = "" } = {}) => ({ blobs: [...m.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key })) }) }; };
+const LOCAL = { asset: "murs", secteur: "centre", commune: "35238", surface: 80, loyerHTHC: 20000, occupe: true, bailFerme: 3 };
+const J = 864e5;
+test("suivi : rien n'est envoyé sans confirmation, un seul message par trimestre, effacement complet", async () => {
+  process.env.SENDER_EMAIL = "b@x.fr"; process.env.NOTIFY_EMAIL = "a@x.fr";
+  const s = magasin(), mails = []; let statut = 201;
+  await avec(async (u, o) => { if (statut < 300) mails.push(JSON.parse(o.body)); return new Response("{}", { status: statut }); }, async () => {
+    const d0 = Date.UTC(2027, 1, 1);
+    assert.equal((await inscrire(s, { email: "Ana@D.fr", bien: LOCAL }, d0)).statut, 200);
+    const [k] = s.m.keys(); assert.ok(mails[0].to[0].email === "ana@d.fr" && mails[0].htmlContent.includes(`/suivi?jeton=${k}&action=confirmer`));
+    assert.equal((await inscrire(s, { email: "ana@d.fr", bien: LOCAL }, d0 + 1000)).statut, 429);
+    assert.equal((await confirmer(s, k, d0 + J)).statut, 200); assert.equal((await confirmer(s, k, d0 + J)).statut, 200);
+    assert.equal(mails.length, 2); assert.equal(mails[1].to[0].email, "a@x.fr");
+    await inscrire(s, { email: "sans@d.fr" }, Date.UTC(2027, 3, 18)); mails.length = 0;
+    const d = new Date(Date.UTC(2027, 3, 20, 8));
+    assert.deepEqual(await passage(s, d, false), { envoyes: 0, effaces: 0, echecs: 0, restants: 1, bloque: true }); assert.equal(mails.length, 0);
+    statut = 500; assert.equal((await passage(s, d, true)).echecs, 1); statut = 201;
+    assert.equal((await passage(s, d, true)).envoyes, 1); assert.equal((await passage(s, d, true)).envoyes, 0);
+    assert.equal(mails.length, 1); assert.equal(mails[0].to[0].email, "ana@d.fr"); assert.match(mails[0].subject, /^Vos murs ce trimestre/);
+    assert.ok(mails[0].htmlContent.includes("action=arreter") && mails[0].headers["List-Unsubscribe"].includes("/api/suivi?jeton=" + k));
+    assert.equal((await passage(s, new Date(Date.UTC(2027, 3, 29)), true)).effaces, 1); // non confirmé au bout de sept jours
+    assert.equal((await arreter(s, k)).statut, 200); assert.equal(s.m.size, 0);
+  });
+});
+test("suivi : entrées bornées, panne annoncée, liens invalides refusés", async () => {
+  const s = magasin();
+  for (const x of [{ asset: "<b>" }, { asset: "foncier" }, { asset: "toString" }, { surface: -5 }, { commune: "75056" }]) assert.equal(nettoyerBien({ ...LOCAL, ...x }), null);
+  assert.equal(nettoyerBien({ ...LOCAL, email: "x", loyerHTHC: "abc" }).email, undefined);
+  assert.equal((await inscrire(s, { email: "nul" })).statut, 400); assert.equal((await confirmer(s, "../x")).statut, 404);
+  const req = (corps, h = { origin: "https://s.fr" }, q = "") => new Request("https://s.fr/api/suivi" + q, { method: "POST", headers: h, body: JSON.stringify(corps) });
+  const appel = (...a) => avec(async () => new Response("{}", { status: 500 }), () => traiter(req(...a), () => s));
+  assert.equal((await appel({ action: "inscrire", email: "a@d.fr", bien: LOCAL })).status, 502); assert.equal(s.m.size, 0);
+  assert.equal((await appel({ action: "inscrire", email: "a@d.fr" }, {})).status, 403);
+  assert.equal((await appel({ action: "confirmer", jeton: "0".repeat(16) + "." + "0".repeat(32) })).status, 404);
+  assert.equal((await appel({}, {}, "?jeton=" + "0".repeat(16) + "." + "0".repeat(32))).status, 200);
+});
+test("suivi : dates d'envoi et fraîcheur des données", () => {
+  const d = (m, j, a = 2027) => new Date(Date.UTC(a, m - 1, j));
+  assert.deepEqual([d(4, 20), d(4, 19), d(5, 20), d(1, 28), d(10, 29)].map(periodeEnvoi), [true, false, false, true, false]);
+  assert.equal(donneesAJour(d(4, 20), { 2027: [0.04] }, "2027-T2"), true); assert.equal(donneesAJour(d(4, 20), { 2027: [] }, "2027-T2"), false);
+  assert.equal(donneesAJour(d(4, 20), { 2027: [0.04] }, "2027-T1"), false); assert.equal(donneesAJour(d(1, 20), { 2026: [1, 1, 1] }, "2027-T1"), false);
+});
+test("suivi : même valeur que le bilan, et hausse du crédit expliquée", () => {
+  const b = nettoyerBien(LOCAL), v = valeurDuJour(b);
+  proche(v.central, estimate(bien(LOCAL), dvfLocal("35238", { surface: 80, secteur: "centre" })).central, 1);
+  const m = messageTrimestre({ bien: b, valeurs: [{ central: v.central, credit: PRIME_FINANCEMENT.credit }] }, "k", PRIME_FINANCEMENT.credit + 0.005);
+  assert.ok(/en baisse, −\d/.test(m.htmlContent) && m.htmlContent.includes("plus de rendement"));
 });

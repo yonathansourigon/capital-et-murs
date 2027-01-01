@@ -21,6 +21,7 @@ import VentesReelles from "../components/VentesReelles";
 import Notes from "../components/Notes";
 import { noterBien } from "../lib/notation";
 import Parcours, { Suite } from "../components/Parcours";
+import Abonnement from "../components/Abonnement";
 import LeadForm from "../components/LeadForm";
 import { useEffect, useState } from "react";
 
@@ -100,6 +101,12 @@ export default function Bilan() {
             <p className="soft" style={{ marginBottom: 14 }}>Pour le garder, le transmettre à votre notaire ou y revenir plus tard. Un seul message, avec un lien pour le retrouver.</p>
             <LeadForm type="envoi_bilan" telephone={false} bilan={bilan} payload={{ ...payload, ADRESSE: undefined, ENVOI: "bilan demandé par e-mail" }} bouton="M'envoyer ce bilan" succes="Le bilan part à l'adresse indiquée. S'il n'arrive pas, regardez dans les indésirables." />
           </section>
+
+          {revenu && <section className="card noprint" id="suivre">
+            <h3>Suivre la valeur de mes murs</h3>
+            <p className="soft" style={{ marginBottom: 14 }}>Chaque trimestre, la valeur de ce local recalculée avec les derniers taux, indices et ventes. Utile si vous ne vendez pas tout de suite. Personne ne vous appellera sans que vous le demandiez.</p>
+            <Abonnement bien={b} bouton="Suivre la valeur de mes murs" />
+          </section>}
 
           <h2 style={{ marginTop: 8 }}>Le détail</h2>
 

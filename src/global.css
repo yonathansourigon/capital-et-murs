@@ -224,3 +224,13 @@ aside.card{border-top:3px solid var(--gold)}
 .article .sources{margin-top:44px;border-top:1px solid var(--line);padding-top:22px}.article .sources h2{font-size:20px}.article .sources li,.article .sources p{font-size:14.5px;color:var(--soft)}
 .suite-lecture{padding-top:32px;padding-bottom:80px}.suite-lecture>h2{margin-bottom:22px}
 @media(min-width:860px){.article{padding-top:60px}.article .essentiel{padding:28px 30px}}
+
+/* Baromètre */
+.hero.baro{border-bottom:1px solid var(--navy)}.hero.baro h1{max-width:18ch}
+.baro-tete{margin-top:26px;padding-left:18px;border-left:3px solid var(--gold)}.baro-tete p{margin:0}.baro-tete strong{display:block;font:500 clamp(44px,8vw,84px)/1.1 'Lora Variable',Georgia,serif;margin:6px 0;font-variant-numeric:lining-nums}
+.baro-lecture p{font:400 clamp(18px,1.9vw,21px)/1.6 'Lora Variable',Georgia,serif;max-width:60ch}.baro-lecture p+p{margin-top:18px}
+.courbe{margin:0}.courbe figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 20px;font-size:15px}.courbe figcaption span{color:var(--soft)}.courbe figcaption b{color:var(--ink)}
+.courbe svg{display:block;width:100%;height:auto;margin-top:8px;touch-action:pan-y}.courbe text{font:500 13px 'DM Sans Variable',sans-serif;fill:var(--soft)}
+.courbe .grille{stroke:var(--line)}.courbe .viseur{stroke:#9aabba}.courbe polyline{fill:none;stroke:var(--navy);stroke-width:2;stroke-linejoin:round}.courbe circle{fill:var(--gold);stroke:#fff;stroke-width:2}
+@media(max-width:560px){.courbe text{font-size:22px}.courbe polyline{stroke-width:3.5}.courbe circle{r:9px}}
+@media(max-width:560px){th.large,td.large{display:none}}

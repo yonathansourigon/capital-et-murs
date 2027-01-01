@@ -18,6 +18,8 @@ import Ventes from "./pages/Ventes";
 import Prix from "./pages/Prix";
 import RendezVous from "./pages/RendezVous";
 import Actualites, { Actualite } from "./pages/Actualites";
+import Barometre from "./pages/Barometre";
+import Suivi from "./pages/Suivi";
 import { Confidentialite, Honoraires, MentionsLegales } from "./pages/Legal";
 
 const Router = import.meta.env?.VITE_PREVIEW === "1" ? MemoryRouter : BrowserRouter;
@@ -47,6 +49,9 @@ export default function App() {
             <Route path="/rendez-vous" element={<RendezVous />} />
             <Route path="/actualites" element={<Actualites />} />
             <Route path="/actualites/:slug" element={<Actualite />} />
+            <Route path="/barometre-murs-commerciaux-rennes" element={<Barometre />} />
+            <Route path="/barometre-murs-commerciaux-rennes/:edition" element={<Barometre />} />
+            <Route path="/suivi" element={<Suivi />} />
             <Route path="/honoraires" element={<Honoraires />} />
             <Route path="/mentions-legales" element={<MentionsLegales />} />
             <Route path="/confidentialite" element={<Confidentialite />} />

@@ -26,7 +26,7 @@ export function Footer() {
     <footer className="foot"><div className="wrap">
       <p><strong style={{ color: "#fff" }}>Capital & murs</strong>, murs commerciaux et immeubles à Rennes. Une marque de {IDENTITE.societe} ({IDENTITE.enseigne}) · {IDENTITE.adresse} · <a href={"tel:" + IDENTITE.telLien}>{IDENTITE.tel}</a></p>
       <p style={{ marginTop: 6 }}>Carte professionnelle T {IDENTITE.carteT}. Estimations et simulations indicatives.</p>
-      <div className="row"><Link to="/deposer">Présenter mes murs</Link><Link to="/conserver-ou-vendre">Conserver ou vendre</Link><Link to="/immeuble">Vendre un immeuble</Link><Link to="/local-vide">Local vide</Link><Link to="/diagnostic-bail">Diagnostic de bail</Link><Link to="/prix-murs-commerciaux-rennes">Prix à Rennes</Link><Link to="/actualites">Actualités</Link><Link to="/simulateur">Simulateur</Link><Link to="/assistant">Assistant</Link><Link to="/honoraires">Honoraires</Link><Link to="/mentions-legales">Mentions légales</Link><Link to="/confidentialite">Confidentialité</Link></div>
+      <div className="row"><Link to="/deposer">Présenter mes murs</Link><Link to="/conserver-ou-vendre">Conserver ou vendre</Link><Link to="/immeuble">Vendre un immeuble</Link><Link to="/local-vide">Local vide</Link><Link to="/diagnostic-bail">Diagnostic de bail</Link><Link to="/prix-murs-commerciaux-rennes">Prix à Rennes</Link><Link to="/barometre-murs-commerciaux-rennes">Baromètre</Link><Link to="/actualites">Actualités</Link><Link to="/simulateur">Simulateur</Link><Link to="/assistant">Assistant</Link><Link to="/honoraires">Honoraires</Link><Link to="/mentions-legales">Mentions légales</Link><Link to="/confidentialite">Confidentialité</Link></div>
     </div></footer>
   );
 }
