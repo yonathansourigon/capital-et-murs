@@ -37,3 +37,9 @@ export const HONORAIRES = {
     { nom: "Mandat simple", valeurs: [9500, 0.065, 0.06, 0.055, 0.05] },
   ],
 };
+
+/* Composition de la clientèle d'investisseurs, telle que l'agence la décrit.
+   Aucun effectif affiché : un chiffre public doit pouvoir être justifié. */
+export const INVESTISSEURS = "investisseurs privés, family offices, grands comptes";
+/* Année mise en avant dans le parcours « conserver ou vendre » */
+export const ANNEE_DECISION = 2027;

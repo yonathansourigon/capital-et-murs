@@ -4,7 +4,7 @@
    statique pour le SEO. Lancé après `vite build` (voir netlify.toml).
    Dépendance dev : puppeteer.
 
-   Les routes dépendant de l'état de session (/bilan, /arbitrage, /fiscalite) ne sont
+   Les routes dépendant de l'état de session (/bilan, /fiscalite) ne sont
    pas pré-rendues : elles s'affichent côté client après l'estimation.
    ========================================================================== */
 
@@ -18,7 +18,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.join(__dirname, "dist");
 const PORT = 4317;
 
-const ROUTES = ["/", "/estimer", "/immeuble", "/local-vide", "/diagnostic-bail", "/ventes", "/prix-murs-commerciaux-rennes", "/investisseurs", "/simulateur", "/deposer", "/assistant", "/rendez-vous", "/honoraires", "/mentions-legales", "/confidentialite"];
+const ROUTES = ["/", "/estimer", "/immeuble", "/local-vide", "/diagnostic-bail", "/conserver-ou-vendre", "/ventes", "/prix-murs-commerciaux-rennes", "/investisseurs", "/simulateur", "/deposer", "/assistant", "/rendez-vous", "/honoraires", "/mentions-legales", "/confidentialite"];
 
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".ico": "image/x-icon" };
 

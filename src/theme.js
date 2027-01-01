@@ -11,7 +11,7 @@ export const C = {
   blueSoft: "#e9eff5",
   bronze: "#d3a82c",      // or clair, sur fond marine
   bronzeDeep: "#80620a",  // or foncé, lisible sur fond blanc
-  paper: "#f5f7f9",
+  paper: "#ffffff",
   paper2: "#ffffff",
   line: "#d9e0e7",
   ink: "#14222f",
@@ -22,14 +22,14 @@ export const C = {
 };
 
 export const mono = {
-  fontFamily: "'IBM Plex Mono',ui-monospace,monospace",
+  fontFamily: "inherit",
   fontVariantNumeric: "tabular-nums",
 };
 
-export const serif = { fontFamily: "'DM Serif Display',Georgia,serif" };
+export const serif = { fontFamily: "'Lora Variable',Georgia,serif" };
 
 export const ui = {
-  input: { width: "100%", boxSizing: "border-box", padding: "11px 12px", borderRadius: 8, border: `1px solid ${C.line}`, background: "#fff", fontSize: 16, color: C.ink, fontFamily: "inherit" },
+  input: { width: "100%", boxSizing: "border-box", padding: "11px 12px", borderRadius: 2, border: `1px solid ${C.line}`, background: "#fff", fontSize: 16, color: C.ink, fontFamily: "inherit" },
   label: { display: "block", fontSize: 13, fontWeight: 600, color: C.inkSoft, marginBottom: 5 },
-  card: { background: C.paper2, border: `1px solid ${C.line}`, borderRadius: 12, padding: 20 },
+  card: { background: C.paper2, border: `1px solid ${C.line}`, borderRadius: 2, padding: 20 },
 };

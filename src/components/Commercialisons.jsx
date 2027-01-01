@@ -17,16 +17,16 @@ export const TYPES = [
 
 export default function Commercialisons({ acheteur, onChoisir }) {
   return (
-    <section>
-      <h2>Ce que nous commercialisons</h2>
-      <p className="soft" style={{ marginTop: 8 }}>À Rennes et dans sa métropole, loués ou libres.</p>
-      <div className="tiles trois-col" style={{ marginTop: 18 }}>
+    <section className="marge">
+      <div><h2>Ce que nous commercialisons</h2>
+      <p className="soft" style={{ marginTop: 8 }}>À Rennes et dans sa métropole, loués ou libres.</p></div>
+      <div className="types">
         {TYPES.map((t) => {
           const corps = <><h3>{t.titre}</h3><p className="soft">{t.texte}</p></>;
           if (acheteur) return t.type
-            ? <a key={t.titre} href="#criteres" className="card type" onClick={() => onChoisir(t.type)}>{corps}<span className="lien">Rechercher ce type de bien</span></a>
-            : <Link key={t.titre} to="/rendez-vous" className="card type">{corps}<span className="lien">En parler avec nous</span></Link>;
-          return <Link key={t.titre} to={t.estimer} className="card type">{corps}<span className="lien">{t.type ? "Estimer" : "Demander un avis de valeur"}</span></Link>;
+            ? <a key={t.titre} href="#criteres" className="type" onClick={() => onChoisir(t.type)}>{corps}<span className="lien">Rechercher ce type de bien</span></a>
+            : <Link key={t.titre} to="/rendez-vous" className="type">{corps}<span className="lien">En parler avec nous</span></Link>;
+          return <Link key={t.titre} to={t.estimer} className="type">{corps}<span className="lien">{t.type ? "Estimer" : "Demander un avis de valeur"}</span></Link>;
         })}
       </div>
     </section>

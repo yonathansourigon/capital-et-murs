@@ -20,6 +20,7 @@ import EffetTaux from "../components/EffetTaux";
 import VentesReelles from "../components/VentesReelles";
 import Notes from "../components/Notes";
 import { noterBien } from "../lib/notation";
+import Parcours, { Suite } from "../components/Parcours";
 import LeadForm from "../components/LeadForm";
 import { useEffect, useState } from "react";
 
@@ -65,7 +66,8 @@ export default function Bilan() {
 
   return (
     <>
-      <Hero sur="Bilan de vente" titre={`${a.label}, ${fmtNum(b.surface)} m² à ${COMMUNES[b.commune]}`} />
+      <Hero titre={`${a.label}, ${fmtNum(b.surface)} m² à ${COMMUNES[b.commune]}`} />
+      <Parcours etape="valeur" />
       <div className="wrap body cols wide">
         <div className="stack">
           <section className="value">
@@ -90,6 +92,8 @@ export default function Bilan() {
             ]} />
             {!net && <><p className="soft" style={{ margin: "14px 0 10px" }}><strong>Ce qu'il vous restera :</strong> indiquez votre prix d'achat. Ces montants restent sur votre appareil.</p>{montantNet}</>}
           </section>
+
+          {revenu && (b.occupe && !dossier.bail ? <Suite cle="bail">Cette valeur repose sur le loyer que vous encaissez. S'il n'a pas été indexé, vos murs peuvent valoir davantage.</Suite> : <Suite cle="decision" />)}
 
           <section className="card noprint" id="envoi">
             <h3>Recevoir ce bilan par e-mail</h3>
@@ -129,7 +133,7 @@ export default function Bilan() {
             {net ? <>
               <Lignes rows={[["Prix retenu", fmtE(r.central)], ["Imposition estimée", "− " + fmtE(net.impot)], net.crd > 0 && ["Capital restant dû", "− " + fmtE(net.crd)], net.mainlevee > 0 && ["Mainlevée (forfait)", "− " + fmtE(net.mainlevee)], ["Produit net de cession", fmtE(net.produit), "total"]]} />
               <p className="small soft" style={{ marginTop: 10 }}>Hypothèse : {REGIME[s.regime]}, {s.annees} ans de détention{s.regime === "particulier" && revenu ? ", frais et travaux au forfait légal lorsqu'il est plus favorable" : ""}. Hors honoraires. À valider par votre notaire ou votre expert-comptable.</p>
-              <div className="row noprint" style={{ marginTop: 14 }}><Bouton to="/fiscalite" kind="line">Comparer les régimes</Bouton>{revenu && <Bouton to="/arbitrage" kind="line">Conserver ou vendre ?</Bouton>}</div>
+              <div className="row noprint" style={{ marginTop: 14 }}><Bouton to="/fiscalite" kind="line">Comparer les régimes</Bouton>{revenu && <Bouton to="/conserver-ou-vendre" kind="line">Conserver ou vendre ?</Bouton>}</div>
               <div style={{ marginTop: 14 }}>{montantNet}</div>
             </> : <><p className="soft" style={{ marginBottom: 12 }}>Indiquez votre prix d'achat pour calculer l'imposition et le montant net.</p>{montantNet}</>}
           </details>

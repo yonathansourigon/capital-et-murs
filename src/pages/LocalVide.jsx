@@ -31,7 +31,7 @@ export default function LocalVide() {
 
   return (
     <>
-      <Hero titre={<>Votre local est vide : <span className="gold">vendre maintenant, ou louer d'abord ?</span></>}>
+      <Hero titre={<>Votre local est vide : <span>vendre maintenant, ou louer d'abord ?</span></>}>
         <p>Les deux solutions se défendent. Comparez-les en indiquant quatre informations.</p>
       </Hero>
       <div className="wrap body stack" style={{ gap: 34 }}>

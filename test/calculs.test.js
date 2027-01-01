@@ -432,3 +432,40 @@ test("lecture : réponse nettoyée, pannes et refus annoncés", async () => {
   assert.equal((await lire(reponse({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ ...LU, document: "autre" }) }] }))).erreur, "pas_un_bail");
   assert.equal((await lire(reponse({}, 400))).erreur, "illisible"); assert.equal((await lire(reponse({}, 529))).erreur, "indisponible");
 });
+
+// ---- Conserver ou vendre ----
+import { annuite, comparer, impotLoyers, reperes, seuilPlacement } from "../src/lib/decision";
+const SIT = { ...DEFAULT_SITUATION, prixAchat: 200000, annees: 12, crd: "", remploi: 5, evolution: 0, horizon: 5 };
+
+test("décision : calcul posé à la main, sans prêt ni évolution", () => {
+  const b = bien(), e = estimate(b), r = comparer(b, e, SIT), net = 24000 * 0.91 * (1 - 0.3 - 0.172), t = 0.05 * (1 - 0.314);
+  const loyers = [0, 1, 2, 3, 4].reduce((s, i) => s + net * (1 + t) ** i, 0);
+  proche(r.conserver, loyers + produitNet({ ...SIT, annees: 17 }, e.central).produit);
+  proche(r.vendre, produitNet(SIT, e.central).produit * (1 + t) ** 5);
+  assert.ok(r.impotHorizon < r.impotAujourdhui);
+});
+test("décision : rien sans prix d'achat ni pour un terrain", () => {
+  assert.equal(comparer(bien(), estimate(bien()), { ...SIT, prixAchat: "" }), null);
+  const t = bien({ asset: "foncier" }); assert.equal(comparer(t, estimate(t), SIT), null);
+});
+test("décision : au seuil de placement, les deux choix se valent, et le verdict s'inverse de part et d'autre", () => {
+  const b = bien(), e = estimate(b), t = seuilPlacement(b, e, SIT);
+  assert.ok(Math.abs(comparer(b, e, SIT, { remploi: t }).ecart) < 5);
+  assert.equal(comparer(b, e, SIT, { remploi: t + 0.03 }).verdict, "vendre");
+  assert.equal(comparer(b, e, SIT, { remploi: Math.max(0, t - 0.03) }).verdict, "conserver");
+});
+test("décision : le prêt s'éteint à son terme, les travaux pèsent sur la conservation", () => {
+  const b = bien(), e = estimate(b), p = { ...SIT, crd: 60000, dureePret: 4 };
+  assert.ok(comparer(b, e, p).crdHorizon < 1); assert.ok(comparer(b, e, { ...p, dureePret: 10 }).crdHorizon > 20000);
+  proche(annuite(60000, 0, 4), 15000);
+  assert.ok(comparer(b, e, { ...SIT, capex: 30000 }).conserver < comparer(b, e, SIT).conserver - 30000);
+});
+test("décision : impôt sur les loyers selon le régime", () => {
+  proche(impotLoyers("particulier", 10000, 0, 0.3), 4720); proche(impotLoyers("particulier", -500, 0, 0.3), 0);
+  proche(impotLoyers("is", 20000, 5000, 0.3), 2250 + 12750 * 0.314); proche(impotLoyers("exploitant", 20000, 5000, 0.3), 15000 * 0.486);
+});
+test("décision : local vide et société à l'IS restent calculables", () => {
+  const v = bien({ occupe: false, loyerHTHC: "" }); assert.ok(Number.isFinite(comparer(v, estimate(v), SIT).ecart));
+  const r = comparer(bien(), estimate(bien()), { ...SIT, regime: "is", amort: 60000 }); assert.ok(r.impotHorizon > r.impotAujourdhui);
+  assert.ok(reperes(bien({ bailFerme: 1 }), SIT, null).length >= 2);
+});

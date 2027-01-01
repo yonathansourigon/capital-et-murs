@@ -31,7 +31,8 @@ export default function App() {
             <Route path="/" element={<Accueil />} />
             <Route path="/estimer" element={<Estimer />} />
             <Route path="/bilan" element={<Bilan />} />
-            <Route path="/arbitrage" element={<Arbitrage />} />
+            <Route path="/conserver-ou-vendre" element={<Arbitrage />} />
+            <Route path="/arbitrage" element={<Navigate to="/conserver-ou-vendre" replace />} />
             <Route path="/fiscalite" element={<Fiscalite />} />
             <Route path="/deposer" element={<Deposer />} />
             <Route path="/investisseurs" element={<Investisseurs />} />

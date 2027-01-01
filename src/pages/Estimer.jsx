@@ -12,6 +12,7 @@ import { fetchDvf } from "../lib/dvf";
 import { memoriserRef } from "../lib/lead";
 import { usePageMeta } from "../lib/seo";
 import { ASSETS, SECTEURS, ETATS, EMPLACEMENT, EMPL_SENS, COVENANT, BAIL, VETUSTE, CHARGES, RISQUES, COMMUNES, CESSION } from "../lib/referentiel";
+import Parcours from "../components/Parcours";
 import { Bouton, Choix, Hero, Nombre } from "../components/ui";
 
 const ETAPES = ["Le local", "Le bail", "Votre situation"];
@@ -54,7 +55,8 @@ export default function Estimer() {
 
   return (
     <>
-      <Hero titre="Estimer vos murs en trois étapes"><p>Comptez deux minutes. Munissez-vous du loyer annuel et, si possible, du prix d'achat. Vous connaissez déjà votre prix ? <Link to="/deposer" style={{ color: "var(--gold)" }}>Confiez-nous directement la vente.</Link></p></Hero>
+      <Hero titre="Combien valent vos murs ?"><p>Comptez deux minutes. Munissez-vous du loyer annuel et, si possible, du prix d'achat. Vous connaissez déjà votre prix ? <Link to="/deposer">Présentez directement vos murs.</Link></p></Hero>
+      <Parcours etape="valeur" />
       <div className="wrap narrow body">
         <ol className="steps" aria-label="Étapes">{ETAPES.map((t, i) => <li key={t} className={i === etape ? "on" : i < etape ? "done" : ""} aria-current={i === etape ? "step" : undefined}>{i + 1}. {t}</li>)}</ol>
         <div className="card">
@@ -86,7 +88,7 @@ export default function Estimer() {
           </>}
 
           {etape === 2 && <>
-            {revenu && b.occupe && <Choix label="Que souhaitez-vous vendre ?" hint="La réponse détermine si votre locataire est prioritaire." options={CESSION} value={b.cession} onChange={up("cession")} />}
+            {revenu && b.occupe && <Choix label="Que souhaitez-vous vendre ?" hint="La réponse détermine si votre locataire est prioritaire." options={CESSION} value={b.cession} onChange={up("cession")} />}
             <Choix label="Mode de détention" options={REGIMES} value={s.regime} onChange={us("regime")} />
             <p className="note" style={{ marginBottom: 14 }}>Les champs suivants sont facultatifs. Ils servent à calculer ce qu'il vous restera et restent sur votre appareil : ils ne nous sont pas transmis.</p>
             <div className="pair">
